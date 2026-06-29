@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메이커 V2 플레이북 에디터 — 통합 기획서</title>
+<style>
+  :root{
+    --bg:#0E1019; --bg2:#151826; --card:#1B2138; --card2:#222a45;
+    --line:#2d3556; --line2:#3a4470;
+    --red:#E03E52; --lav:#A99DE4; --teal:#5DCAA5; --amber:#EF9F27; --blue:#5DA9E9;
+    --txt:#E4E7F2; --txt2:#9aa3c4; --txt3:#6b7299;
+    --mono:"SF Mono",ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Pretendard","Malgun Gothic",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.65;
+    font-size:15px;-webkit-font-smoothing:antialiased;padding-bottom:6rem}
+  ::selection{background:var(--red);color:#fff}
+
+  .wrap{display:grid;grid-template-columns:270px 1fr;max-width:1320px;margin:0 auto}
+  nav{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;display:flex;flex-direction:column;
+    padding:1.6rem 1.1rem;border-right:1px solid var(--line);background:var(--bg2)}
+  nav .brand{font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--red)}
+  nav .brandsub{font-size:11.5px;color:var(--txt3);margin:.3rem 0 1.3rem;line-height:1.45}
+  nav .pt{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);
+    margin:1rem 0 .3rem .5rem;font-weight:600}
+  nav a{display:block;color:var(--txt2);text-decoration:none;font-size:12.5px;padding:.32rem .55rem;
+    border-radius:6px;border-left:2px solid transparent;transition:.12s}
+  nav a:hover{color:var(--txt);background:var(--card)}
+  nav a.active{color:var(--txt);border-left-color:var(--red);background:var(--card)}
+  main{padding:2.2rem 3rem;min-width:0}
+  @media(max-width:900px){
+    .wrap{grid-template-columns:1fr}
+    nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main{padding:1.6rem 1.1rem}
+  }
+
+  .hero{margin-bottom:2.4rem;padding-bottom:1.8rem;border-bottom:1px solid var(--line)}
+  .hero .eyebrow{font-size:11.5px;letter-spacing:.16em;color:var(--red);font-weight:600;margin-bottom:.7rem}
+  .hero h1{font-size:36px;font-weight:750;letter-spacing:-.02em;line-height:1.14;margin-bottom:.5rem}
+  .hero h1 .v{color:var(--red)}
+  .hero .lede{font-size:16px;color:var(--txt2);max-width:64ch}
+  .hero .meta{margin-top:1.2rem;display:flex;gap:1.3rem;flex-wrap:wrap;font-size:12px;color:var(--txt3);font-family:var(--mono)}
+  .hero .meta b{color:var(--txt2);font-weight:500}
+
+  /* part divider */
+  .part{margin:3.2rem 0 1.4rem;padding:1.1rem 1.4rem;background:linear-gradient(100deg,var(--card),var(--bg2));
+    border:1px solid var(--line2);border-radius:13px;scroll-margin-top:1rem}
+  .part .pn{font-family:var(--mono);font-size:12px;color:var(--red);font-weight:600;letter-spacing:.08em}
+  .part h2{font-size:25px;font-weight:700;letter-spacing:-.01em;margin-top:.2rem}
+  .part .pd{font-size:13.5px;color:var(--txt2);margin-top:.35rem}
+
+  section{margin-bottom:2.2rem;scroll-margin-top:1rem}
+  h3{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:1.7rem 0 .7rem;
+    display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  h3 .hn{font-family:var(--mono);font-size:14px;color:var(--txt3);font-weight:600}
+  h4{font-size:15px;font-weight:600;margin:1.2rem 0 .5rem;color:var(--txt)}
+  p{margin-bottom:.9rem;color:var(--txt2)}
+  p strong,li strong,td strong{color:var(--txt);font-weight:600}
+  code{font-family:var(--mono);font-size:.85em;background:var(--card);padding:.1em .42em;
+    border-radius:5px;color:var(--lav);border:1px solid var(--line)}
+
+  ul.clean{list-style:none;margin:.5rem 0 1rem}
+  ul.clean li{padding-left:1.3rem;position:relative;margin-bottom:.45rem;color:var(--txt2)}
+  ul.clean li::before{content:"";position:absolute;left:.3rem;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--red)}
+  ol.steps{counter-reset:s;list-style:none;margin:.6rem 0}
+  ol.steps li{counter-increment:s;padding-left:2.1rem;position:relative;margin-bottom:.6rem;color:var(--txt2)}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:1.5rem;height:1.5rem;
+    border-radius:7px;background:var(--card);border:1px solid var(--line2);color:var(--lav);
+    font-family:var(--mono);font-size:12px;font-weight:600;display:grid;place-items:center}
+
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:.8rem 0 1.2rem;
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tbl th{background:var(--bg2);text-align:left;padding:.65rem .85rem;font-weight:600;
+    color:var(--txt2);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+  .tbl td{padding:.65rem .85rem;border-bottom:1px solid var(--line);color:var(--txt2);vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl tr:hover td{background:rgba(255,255,255,.015)}
+  .tbl code{font-size:.82em}
+
+  .badge{display:inline-block;font-size:10.5px;font-weight:600;padding:.16em .65em;border-radius:20px;white-space:nowrap}
+  .b-impl{background:rgba(93,202,165,.14);color:var(--teal);border:1px solid rgba(93,202,165,.3)}
+  .b-partial{background:rgba(239,159,39,.14);color:var(--amber);border:1px solid rgba(239,159,39,.3)}
+  .b-todo{background:rgba(224,62,82,.14);color:var(--red);border:1px solid rgba(224,62,82,.3)}
+  .b-spec{background:rgba(169,157,228,.14);color:var(--lav);border:1px solid rgba(169,157,228,.3)}
+
+  .note{border-radius:11px;padding:1rem 1.2rem;margin:1rem 0;border:1px solid var(--line);background:var(--card);display:flex;gap:.85rem}
+  .note .ic{flex-shrink:0;width:25px;height:25px;border-radius:7px;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .note.teal{border-color:rgba(93,202,165,.35)} .note.teal .ic{background:rgba(93,202,165,.16);color:var(--teal)}
+  .note.amber{border-color:rgba(239,159,39,.35)} .note.amber .ic{background:rgba(239,159,39,.16);color:var(--amber)}
+  .note.red{border-color:rgba(224,62,82,.35)} .note.red .ic{background:rgba(224,62,82,.16);color:var(--red)}
+  .note.lav{border-color:rgba(169,157,228,.35)} .note.lav .ic{background:rgba(169,157,228,.16);color:var(--lav)}
+  .note .nb{font-size:13.5px}
+  .note .nt{font-weight:600;color:var(--txt);margin-bottom:.15rem;display:block}
+
+  /* review-needed flag */
+  .review{border:1px dashed var(--amber);border-radius:10px;padding:.85rem 1.1rem;margin:1rem 0;
+    background:rgba(239,159,39,.06);font-size:13px;color:var(--txt2)}
+    .decided{border:1px solid var(--teal);border-radius:10px;padding:.85rem 1.1rem;margin:1rem 0;
+    background:rgba(93,202,165,.07);font-size:13px;color:var(--txt2)}
+    .decided .dt{font-weight:600;color:var(--teal);font-size:12px;letter-spacing:.03em;display:block;margin-bottom:.25rem}
+    .codeg{background:var(--bg2,#151826);border:1px solid var(--line,#2d3556);border-radius:8px;padding:.7rem .9rem;margin:.8rem 0;overflow-x:auto}
+    .codeg code{font-family:var(--mono,monospace);font-size:11.5px;line-height:1.6;color:var(--txt2,#9aa3c4);white-space:pre}
+    .deferred{border:1px solid #8B8FA3;border-radius:10px;padding:.85rem 1.1rem;margin:1rem 0;
+    background:rgba(139,143,163,.07);font-size:13px;color:var(--txt2)}
+    .deferred .ft{font-weight:600;color:#A8ADC2;font-size:12px;letter-spacing:.03em;display:block;margin-bottom:.25rem}
+  .review .rt{font-weight:600;color:var(--amber);font-size:12px;letter-spacing:.03em;display:block;margin-bottom:.25rem}
+
+  .grid{display:grid;gap:.9rem}
+  .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:760px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:1.1rem 1.2rem}
+  .card .kt{font-size:11px;letter-spacing:.08em;color:var(--txt3);text-transform:uppercase;margin-bottom:.4rem;font-weight:600}
+  .card .kv{font-size:14px;color:var(--txt);line-height:1.55}
+
+  .anchor-pill{font-size:10.5px;font-family:var(--mono);color:var(--txt3);font-weight:400;letter-spacing:0;margin-left:auto}
+
+  .toc{columns:2;column-gap:2rem;font-size:13.5px;margin:.5rem 0 1rem}
+  @media(max-width:640px){.toc{columns:1}}
+  .toc a{color:var(--txt2);text-decoration:none;display:block;padding:.2rem 0;break-inside:avoid}
+  .toc a:hover{color:var(--lav)}
+  .toc .tp{font-weight:600;color:var(--txt);margin-top:.6rem}
+  .related{margin-top:auto;padding-top:1rem;border-top:1px solid var(--line)}
+  .related .rl-title{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);margin-bottom:.6rem}
+  .related a{display:flex;align-items:center;gap:.5rem;color:var(--txt2);text-decoration:none;font-size:12.5px;padding:.45rem .6rem;border:1px solid var(--line);border-radius:8px;margin-bottom:.5rem;transition:all .15s;background:var(--bg2)}
+  .related a:hover{color:var(--txt);border-color:var(--line2);transform:translateX(2px)}
+  .related a .rl-ic{font-size:14px;flex:0 0 auto}
+  .related a .rl-tx{flex:1;line-height:1.3}
+  .related a .rl-tx b{display:block;font-weight:600;color:var(--txt)}
+  .related a .rl-tx span{font-size:10.5px;color:var(--txt3)}
+  .related a .rl-arrow{font-size:11px;color:var(--txt3)}
+
+  .foot{margin-top:3rem;padding-top:1.4rem;border-top:1px solid var(--line);font-size:12px;color:var(--txt3)}
+  .foot b{color:var(--txt2)}
+  .legend{display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0;font-size:12px;color:var(--txt2);align-items:center}
+  .flow{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem;
+    margin:1rem 0;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--txt2);overflow-x:auto}
+  .flow .ar{color:var(--txt3)}
+  .flow .l0{color:var(--red)} .flow .l2{color:var(--blue)} .flow .l3{color:var(--teal)}
+  .flow .cm{color:var(--txt3);font-style:italic}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav">
+    <div class="brand">PLAYTOON · PLAYBOOK</div>
+    <div class="brandsub">메이커 V2 플레이북 에디터<br>통합 기획서 · V0.5.1</div>
+
+    <div class="pt">개요</div>
+    <a href="#overview">1 · 개요와 목표</a>
+    <a href="#architecture">2 · 엔진 아키텍처</a>
+
+    <div class="pt">코어 시스템</div>
+    <a href="#variables">3 · 변수 시스템</a>
+    <a href="#triggers">4 · 트리거 시스템</a>
+    <a href="#nodes">5 · 노드 에디터</a>
+
+    <div class="pt">저작 & 콘텐츠</div>
+    <a href="#interaction">6 · 인터랙션 &amp; 퀴즈</a>
+    <a href="#authoring">7 · 비개발자 저작</a>
+    <a href="#monetize">8 · 수익화 &amp; SDK</a>
+
+    <div class="pt">실행</div>
+    <a href="#strategy">9 · 개발 전략</a>
+    <a href="#constraints">10 · 제약 &amp; 로드맵</a>
+    <a href="#appendix">부록</a>
+    <div class="related">
+      <div class="rl-title">관련 산출물</div>
+      <a href="book_node_editor.html" target="_blank" rel="noopener">
+        <span class="rl-ic">⬡</span>
+        <span class="rl-tx"><b>플레이북 노드 에디터</b><span>카드↔노드 듀얼 모드</span></span>
+        <span class="rl-arrow">↗</span>
+      </a>
+      <a href="forced_alignment_report.html" target="_blank" rel="noopener">
+        <span class="rl-ic">📊</span>
+        <span class="rl-tx"><b>음성 강제 정렬 도구 보고서</b><span>음성 동기화 엔진 검토</span></span>
+        <span class="rl-arrow">↗</span>
+      </a>
+    </div>
+  </nav>
+
+  <main>
+    <div class="hero" id="top">
+      <div class="eyebrow">UNIFIED PRODUCT SPECIFICATION · SINGLE SOURCE OF TRUTH</div>
+      <h1>메이커 <span class="v">V2</span> 플레이북 에디터<br>통합 기획서</h1>
+      <p class="lede">흩어져 있던 설계 문서(에듀툰 엔진 V0.3.1, RC.0 실측 검증, 변수 스코프 명세, 인터랙션·저작 설계)를 하나로 통합한 단일 기획서다. 제품을 어떻게 만들 것인가의 기준 문서이며, RC.0에 이미 구현된 부분도 빠짐없이 명세한다.</p>
+      <div class="meta">
+        <span>문서 상태 · <b>V0.5.1 (음성 동기화·획 평가 방법론 추가)</b></span>
+        <span>기준 엔진 · <b>플레이툰 메이커 V0.6.0RC.0</b></span>
+        <span>통합 출처 · <b>에듀툰 엔진 문서 V0.3.1 + RC.0 실측 + 노드 시퀀스 에디터</b></span>
+        <span>작성 · <b>2026-06-24</b> · 검토 확정 <b>2026-06-26</b> · 개정 <b>2026-06-29</b></span>
+      </div>
+    </div>
+
+    <!-- 구현현황 범례 -->
+    <div class="note lav">
+      <div class="ic">i</div>
+      <div class="nb"><span class="nt">구현 현황 표기 규칙</span>이 기획서는 각 기능에 RC.0 구현 현황을 배지로 표시한다. 기획서는 구현 여부와 무관하게 모든 기능을 완전히 명세한다.
+      <div class="legend" style="margin-top:.6rem">
+        <span><span class="badge b-impl">구현됨</span> RC.0에 실재 확인</span>
+        <span><span class="badge b-partial">부분 구현</span> 일부만 존재</span>
+        <span><span class="badge b-todo">미구현</span> 신규 개발 필요</span>
+        <span><span class="badge b-spec">명세</span> 설계만 존재(V0.3.1)</span>
+      </div></div>
+    </div>
+
+    <!-- 전체 목차 -->
+    <section id="contents" style="margin-top:1.5rem">
+      <h3><span class="hn">§</span> 전체 목차</h3>
+      <div class="toc">
+        <a class="tp" href="#overview">1 · 개요와 목표</a>
+        <a href="#ov-define">1.1 제품 정의</a>
+        <a href="#ov-goal">1.2 목표와 범위</a>
+        <a href="#ov-audience">1.3 대상</a>
+        <a href="#ov-terms">1.4 용어 정의</a>
+        <a class="tp" href="#architecture">2 · 엔진 아키텍처</a>
+        <a href="#ar-layers">2.1 5계층 구조</a>
+        <a href="#ar-seek">2.2 seek 재생 엔진</a>
+        <a href="#ar-rc0">2.3 RC.0 구현 현황</a>
+        <a class="tp" href="#variables">3 · 변수 시스템</a>
+        <a href="#va-scope">3.1 4계층 스코프</a>
+        <a href="#va-l2l3">3.2 L2 vs L3</a>
+        <a href="#va-blackboard">3.3 블랙보드</a>
+        <a href="#va-bind">3.4 변수 이동 (bindTo·승격)</a>
+        <a class="tp" href="#triggers">4 · 트리거 시스템</a>
+        <a href="#tr-what">4.1 트리거란</a>
+        <a href="#tr-catalog">4.2 16종 전체 명세</a>
+        <a href="#tr-range">4.3 범위 · 임계치</a>
+        <a href="#tr-rc0">4.4 RC.0 구현 현황</a>
+        <a href="#tr-constraint">4.5 설계 제약</a>
+        <a href="#tr-author">4.6 작가에게는</a>
+        <a class="tp" href="#nodes">5 · 노드 에디터</a>
+        <a href="#nd-what">5.1 노드 에디터란</a>
+        <a href="#nd-types">5.2 노드 종류</a>
+        <a href="#nd-branch">5.3 분기와 흐름</a>
+        <a href="#nd-card">5.4 상태와 카드 설계</a>
+        <a href="#nd-preview">5.5 트리거 미리보기</a>
+        <a href="#nd-author">5.6 작가에게는</a>
+        <a class="tp" href="#interaction">6 · 인터랙션 &amp; 퀴즈</a>
+        <a href="#in-six">6.1 인터랙션 6갈래</a>
+        <a href="#in-quiz">6.2 퀴즈 8종 · 엔진 3개</a>
+        <a href="#in-voice">6.3 음성-텍스트 동기화</a>
+        <a href="#in-author">6.4 작가에게는</a>
+        <a class="tp" href="#authoring">7 · 비개발자 저작</a>
+        <a href="#au-challenge">7.1 핵심 도전 과제</a>
+        <a href="#au-block">7.2 블록 라이브러리</a>
+        <a href="#au-limit">7.3 한계와 펼쳐보기</a>
+        <a href="#au-var">7.4 변수 UI</a>
+        <a href="#au-preview">7.5 트리거 미리보기</a>
+        <a href="#au-stroke">7.6 획 저작</a>
+        <a href="#au-voice">7.7 음성 동기화 저작</a>
+        <a href="#au-pattern">7.8 패턴 라이브러리</a>
+        <a class="tp" href="#monetize">8 · 수익화 &amp; SDK</a>
+        <a href="#mo-coin">8.1 코인 게이트</a>
+        <a href="#mo-sdk">8.2 SDK 브릿지</a>
+        <a class="tp" href="#strategy">9 · 개발 전략</a>
+        <a href="#st-share">9.1 엔진 공유 전략</a>
+        <a href="#st-extract">9.2 추출 방식·단계</a>
+        <a href="#st-timeline">9.3 일정 — 목표 10주</a>
+        <a class="tp" href="#constraints">10 · 제약 &amp; 로드맵</a>
+        <a href="#cn-current">10.1 설계 제약</a>
+        <a href="#cn-roadmap">10.2 V0.4 로드맵</a>
+        <a class="tp" href="#appendix">부록</a>
+        <a href="#ap-examples">부록 A · 사용 예시</a>
+        <a href="#ap-glossary">부록 B · 용어집·출처</a>
+        <a href="#ap-monetize">부록 C · 수익화 리서치</a>
+      </div>
+    </section>
+
+    <!-- ============ 1부 ============ -->
+    <div class="part" id="overview">
+      <div class="pn">PART 1</div>
+      <h2>개요와 목표</h2>
+      <div class="pd">이 제품이 무엇이고, 무엇을 위해 만드는가.</div>
+    </div>
+
+    <section>
+      <h3 id="ov-define"><span class="hn">1.1</span> 제품 정의</h3>
+      <p><strong>메이커 V2 플레이북 에디터</strong>는 플레이툰 메이커(인터랙티브 웹툰 저작 도구)를 확장하여, <strong>플레이툰(인터랙티브 웹툰)과 플레이북(교육형 인터랙티브 콘텐츠)을 하나의 통합 에디터에서 제작</strong>할 수 있게 하는 저작 시스템이다.</p>
+      <p>핵심은 <strong>“트리거 → 반응”이라는 범용 인터랙티브 엔진</strong>이다. 작가·교사는 프로그래밍 지식 없이, 사용자의 인터랙션(탭·드래그·획순 등)이 애니메이션·분기·학습 활동을 발동시키는 콘텐츠를 만든다.</p>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">플레이툰과 플레이북의 관계</span>둘은 같은 엔진을 공유한다. 차이는 <b>시간 축을 무엇으로 구동하느냐</b>뿐 — 플레이툰(웹툰)은 스크롤로, 플레이북(교육)은 한 화면 안의 인터랙션으로 애니메이션을 진행시킨다.</div>
+      </div>
+
+      <h3 id="ov-goal"><span class="hn">1.2</span> 목표와 범위</h3>
+      <h4>목표</h4>
+      <ul class="clean">
+        <li><strong>통합 저작</strong> — 웹툰과 교육 콘텐츠를 하나의 에디터로 제작</li>
+        <li><strong>비개발자 친화</strong> — 코딩 없이 논리적 인터랙션을 누구나 쉽게 조립</li>
+        <li><strong>범용 대상</strong> — 유아부터 성인까지, 대상은 콘텐츠 변수로 조절</li>
+        <li><strong>빠른 개발</strong> — 기존 RC.0 엔진을 최대한 재사용해 목표 10주</li>
+      </ul>
+      <h4>이 기획서의 범위</h4>
+      <p>저작 코어(노드·변수·트리거·인터랙션·블록 저작)와 그것이 올라가는 엔진 아키텍처를 다룬다. AI 레이어(영상 생성·TTS·LoRA), Spine 내재화는 후속 버전(V2.5 / V3.0)의 범위로 본문에서 제외하되, 로드맵(10부)에 위치만 명시한다.</p>
+
+      <h3 id="ov-audience"><span class="hn">1.3</span> 대상</h3>
+      <p>이 에디터는 특정 연령 전용이 아니다. <strong>대상 연령은 에디터에 고정된 값이 아니라 콘텐츠가 정하는 변수</strong>다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">대상</th><th style="width:30%">예시 콘텐츠</th><th>UX 특성</th></tr></thead>
+        <tbody>
+          <tr><td><strong>유아 (만 5세~)</strong></td><td>신데렐라 인터랙티브 동화</td><td>큰 터치 영역, 관용적 분기, 부모 게이트</td></tr>
+          <tr><td><strong>아동·청소년</strong></td><td>교과 연계 학습 콘텐츠</td><td>퀴즈·실험형 인터랙션, 진도 추적</td></tr>
+          <tr><td><strong>청년·성인</strong></td><td>어린왕자 인터랙티브 스토리</td><td>서사 분기, 정답 없는 탐색·체험</td></tr>
+        </tbody>
+      </table>
+      <h4>저작자 (에디터 사용자)</h4>
+      <p>웹툰 작가, 교사, 콘텐츠 기획자 등 <strong>코딩을 모르는 사람</strong>이 주 사용자다. 이것이 7부(비개발자 저작)의 모든 설계를 좌우하는 전제다.</p>
+
+      <h3 id="ov-terms"><span class="hn">1.4</span> 용어 정의</h3>
+      <table class="tbl">
+        <thead><tr><th style="width:20%">용어</th><th>정의</th></tr></thead>
+        <tbody>
+          <tr><td><strong>플레이툰</strong></td><td>인터랙티브 웹툰. 스크롤 기반 진행.</td></tr>
+          <tr><td><strong>플레이북</strong></td><td>교육형 인터랙티브 콘텐츠. 한 화면 인터랙션 기반. (구 명칭: 에듀툰)</td></tr>
+          <tr><td><strong>테이크(Take)</strong></td><td>콘텐츠의 한 장면 단위. 분기의 기본 단위. (Series &gt; Episode &gt; Take 위계)</td></tr>
+          <tr><td><strong>유닛(Unit)</strong></td><td>테이크 안의 개별 객체(캐릭터·이미지·Spine 등).</td></tr>
+          <tr><td><strong>트리거(Trigger)</strong></td><td>사용자 입력이나 시스템 이벤트. 반응을 발동시키는 신호.</td></tr>
+          <tr><td><strong>블랙보드(Blackboard)</strong></td><td>변수가 실제로 저장되는 키-값 저장소.</td></tr>
+          <tr><td><strong>블록(Block)</strong></td><td>작가용 저작 단위. 원시 노드 묶음을 빈칸 채우기 형태로 감싼 것.</td></tr>
+          <tr><td><strong>seek(t)</strong></td><td>시간 t의 화면 상태를 계산하는 순수 함수. 엔진의 심장.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 2부 ============ -->
+    <div class="part" id="architecture">
+      <div class="pn">PART 2</div>
+      <h2>엔진 아키텍처</h2>
+      <div class="pd">제품이 올라가는 5계층 구조와, 그 심장인 seek 엔진.</div>
+    </div>
+
+    <section>
+      <h3 id="ar-layers"><span class="hn">2.1</span> 5계층 구조</h3>
+      <p>에듀툰 엔진 V0.3.1에서 정의된 5계층 아키텍처를 계승한다. 위에서 아래로: 사용자가 보는 화면(렌더) → 작가가 짜는 로직(노드) → 데이터(변수) → 판정(조건 평가) → 외부 연동(SDK).</p>
+      <table class="tbl">
+        <thead><tr><th style="width:6%">층</th><th style="width:24%">레이어</th><th style="width:40%">역할</th><th>핵심 기술</th></tr></thead>
+        <tbody>
+          <tr><td><strong>①</strong></td><td><strong>뷰어 / 렌더</strong></td><td>캐릭터 애니메이션, 파티클, 제스처 인식, 연결선 렌더</td><td>Spine-ts + PixiJS, Hammer.js</td></tr>
+          <tr><td><strong>②</strong></td><td><strong>노드 에디터</strong></td><td>상태 머신, 조건 분기 (Trigger/Condition/Action)</td><td>자체 구현 (JSON 그래프)</td></tr>
+          <tr><td><strong>③</strong></td><td><strong>변수 시스템</strong></td><td>4계층 스코프 데이터 모델 (L0~L3)</td><td>Blackboard</td></tr>
+          <tr><td><strong>④</strong></td><td><strong>조건 평가</strong></td><td>조건식 판정, Layer별 TTL 자동 처리</td><td>Condition Evaluator</td></tr>
+          <tr><td><strong>⑤</strong></td><td><strong>SDK 브릿지</strong></td><td>유저 인증·진도, 코인게이트, 분석, L3 서버 저장</td><td>Playtoon SDK JS</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">확정 — 변수는 4계층</span>엔진 스펙 V0.3.1(4/30)은 변수를 3계층으로 그렸으나, 후속 <b>변수 스코프 명세(5/12)</b>에서 <b>4계층(L0 신설)</b>으로 정식 재편됐다. L1 “유닛 실행 상태”는 실재하는 정식 계층이다(3부 참조). 한편 V0.3.1이 ① 렌더의 핵심으로 둔 스크롤(GSAP ScrollTrigger)은 플레이북에서 인터랙션 입력으로 대체한다.</div>
+      </div>
+
+      <h3 id="ar-seek"><span class="hn">2.2</span> seek 재생 엔진</h3>
+      <p>엔진의 본질은 <strong><code>seek(t)</code> — 시간 t에서의 화면 상태를 계산하는 순수 함수</strong>다. “공간을 시간으로” 바꾸는 것이 핵심이지, 무엇이 t를 공급하는지(스크롤·인터랙션·타이머)는 엔진이 알 필요가 없다.</p>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">이것이 플레이툰·플레이북 공유의 기반</span><code>seek(t)</code>의 <code>t</code>가 스크롤 픽셀이든 인터랙션 진행값이든, 엔진에게는 같은 숫자다. 그래서 입력 어댑터만 바꾸면 같은 엔진으로 웹툰과 교육 콘텐츠를 모두 만든다.</div>
+      </div>
+      <div class="decided">
+        <span class="dt">✓ 확정 — seek 결합도: 엔진 라인이 무조건 처리</span>
+        <b>결론:</b> <code>seek()</code>가 스크롤 좌표를 직접 참조하든 외부에서 t값을 주입받든, <b>엔진 라인(개발자 A)이 반드시 “인터랙션 → seek 구동” 입력 어댑터를 분리·정비한다.</b> 결합도 실측 결과가 어떻든 처리 여부는 협상 대상이 아니다.
+        <br><br><b>이유:</b> 플레이북은 스크롤뿐 아니라 탭·드래그·핀치·홀드 등 다양한 인터랙션이 진행을 구동한다. <code>seek()</code>가 스크롤 좌표에 강결합돼 있으면 이 입력들을 받을 수 없으므로, <b>인터랙션을 t값으로 변환하는 입력 어댑터는 플레이북 성립의 전제 조건</b>이다. 따라서 엔진 분리(9부)가 쉽든 어렵든 이 정비는 무조건 수행한다 — 결합도가 높으면 그만큼 공수를 더 잡을 뿐, 작업 자체를 미루거나 생략하지 않는다.
+        <br><br><b>개발 영향:</b> 결합도 실측은 9부 공수 산정의 입력값으로만 쓴다(난이도 가늠용). 처리 자체는 확정 작업 항목으로 개발 일정에 포함한다.
+      </div>
+
+      <h3 id="ar-rc0"><span class="hn">2.3</span> RC.0 구현 현황</h3>
+      <p>플레이툰 메이커 V0.6.0RC.0를 실측한 결과, 이 기획서가 정의하는 코어의 상당 부분이 이미 구현되어 있다. 각 부에서 배지로 표시하되, 전체 요약은 다음과 같다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:34%">시스템</th><th style="width:18%">현황</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>시간축 재생 (초/프레임)</td><td><span class="badge b-impl">구현됨</span></td><td>▶ 자체 재생, Speed 1x</td></tr>
+          <tr><td>8종 트랙 + 베지어 보간</td><td><span class="badge b-impl">구현됨</span></td><td>Transform·Color·Depth·Audio·AudioFX·ImageFX·Tween·Mesh</td></tr>
+          <tr><td>노드 시퀀스 에디터</td><td><span class="badge b-impl">구현됨</span></td><td>Trigger/Condition/Action + Variables 탭</td></tr>
+          <tr><td>Take 분기 / SelectBranch</td><td><span class="badge b-impl">구현됨</span></td><td>에피소드 분기 그래프</td></tr>
+          <tr><td>코인 게이트 (2단계)</td><td><span class="badge b-impl">구현됨</span></td><td>분기별 유료 + Take 단위 유료</td></tr>
+          <tr><td>트리거 종류</td><td><span class="badge b-partial">부분 구현</span></td><td>16종 중 6종만 (4부 참조)</td></tr>
+          <tr><td>교육형 제스처 (획순·핀치 등)</td><td><span class="badge b-todo">미구현</span></td><td>플레이북 신규 개발 핵심</td></tr>
+          <tr><td>블록 라이브러리 (비개발자 저작)</td><td><span class="badge b-todo">미구현</span></td><td>7부 신규 설계</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 3부 ============ -->
+    <div class="part" id="variables">
+      <div class="pn">PART 3</div>
+      <h2>변수 시스템</h2>
+      <div class="pd">4계층 스코프(L0~L3)와 블랙보드. 출처: 변수 스코프 명세 (2026-05-12).</div>
+    </div>
+
+    <section>
+      <h3 id="va-scope"><span class="hn">3.1</span> 4계층 스코프 <span class="anchor-pill">출처: 변수 스코프 명세</span></h3>
+      <p>엔진의 모든 데이터는 4개 스코프 계층 중 하나에 속한다. <strong>번호는 흐름 순서가 아니라 생명주기 길이 순</strong>이다 — L0가 가장 짧고(일회성), L3가 가장 길다(영속). 네 계층은 <strong>각자 다른 곳에 사는 별개의 서랍</strong>이며, 순서대로 흐르지 않는다.</p>
+      <div class="note lav">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">먼저 직관부터 — 4계층은 “단계”가 아니라 “서랍”</span>L0→L1→L2→L3가 물 흐르듯 순서대로 넘어간다고 오해하기 쉽지만 그렇지 않다. <b>서로 다른 목적의 4개 서랍</b>이고, 사는 곳도 만드는 주체도 다르다. 특히 <b>L1은 L2/L3와 완전히 다른 종류</b>다 — L2/L3는 “작가가 값을 넣는 변수”인데, L1은 “지금 이 캐릭터가 어떤 애니메이션 상태인가”를 <b>엔진이 스스로 아는 것</b>이다.</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th style="width:8%">계층</th><th style="width:20%">정체</th><th>누가 만들고 관리하나</th></tr></thead>
+        <tbody>
+          <tr><td><strong>L0</strong></td><td>트리거 판정값</td><td>입력 장치(터치·드래그)가 만듦, 즉시 소멸</td></tr>
+          <tr><td><strong>L1</strong></td><td>유닛의 실행 상태</td><td>엔진(Spine 런타임)이 자동 관리</td></tr>
+          <tr><td><strong>L2</strong></td><td>작가가 만든 씬 변수</td><td>작가가 Action으로 기록</td></tr>
+          <tr><td><strong>L3</strong></td><td>영구 저장 변수</td><td>작가/시스템이 기록, 서버 동기화</td></tr>
+        </tbody>
+      </table>
+      <h4>4계층 상세</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:8%">계층</th><th style="width:20%">이름</th><th style="width:26%">생명주기</th><th style="width:24%">저장 위치</th><th>작가 설정</th></tr></thead>
+        <tbody>
+          <tr><td><strong>L0</strong></td><td>트리거 판정값</td><td>트리거 이벤트 1사이클</td><td>엔진 내부 (BB 미기록)</td><td>불가 (엔진 자동)</td></tr>
+          <tr><td><strong>L1</strong></td><td>유닛 실행 상태</td><td>State 노드 진입 ~ 전환</td><td>Spine 런타임 내부</td><td>불가 (State로 간접)</td></tr>
+          <tr><td><strong>L2</strong></td><td>테이크 씬 변수</td><td>테이크 진입 ~ 이탈</td><td>Blackboard Layer 2</td><td>가능 (Action 노드)</td></tr>
+          <tr><td><strong>L3</strong></td><td>에피소드 글로벌</td><td>에피소드 완료 후에도 영속</td><td>Blackboard L3 + 서버</td><td>가능 (Action 노드)</td></tr>
+        </tbody>
+      </table>
+      <div class="note red">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">가장 중요한 규칙 — L0 → L2/L3 복사</span>L0 판정값은 트리거 1사이클만 존재하고 즉시 소멸한다. 이후 유닛·테이크에서 재사용하려면 <b>반드시 Action 노드로 L2 또는 L3 변수에 복사</b>해야 한다. 이 복사가 “휘발성 입력”을 “영속 데이터”로 끌어올리는 유일한 다리다.</div>
+      </div>
+      <p>왜 복사가 필요한지 — L0의 운명 때문이다. 예를 들어 아이가 “도망간다” 카드를 탭하면 그 순간 판정값이 L0에 생기지만, <strong>탭 동작이 끝나는 순간 사라진다.</strong> 다음 장면에서 “아까 뭘 골랐더라?”하고 꺼내려 하면 이미 없다. 그래서 살아있는 그 찰나에 블랙보드(L2/L3)로 복사해 둬야 한다.</p>
+      <div class="flow">
+<span class="cm">[아이가 "도망" 탭]</span><br>
+&nbsp;&nbsp;<span class="ar">→</span> <span class="l0">L0: tapChoice = "도망"</span> &nbsp;<span class="cm">(이 순간만 존재, 곧 증발)</span><br>
+&nbsp;&nbsp;<span class="ar">→</span> Action 노드: 변수 설정 실행<br>
+&nbsp;&nbsp;<span class="ar">→</span> <span class="l2">L2: selected_choice = "도망"</span> &nbsp;<span class="cm">(블랙보드에 안전하게 저장)</span><br>
+&nbsp;&nbsp;<span class="ar">→</span> <span class="cm">이제 나중 장면에서도 selected_choice를 읽을 수 있음</span>
+      </div>
+      <div class="note amber">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">복사 도착지는 L1이 아니라 L2/L3</span>L1은 엔진이 관리하는 상태라 작가가 거기에 값을 복사해 넣을 수 없다. 트리거가 만든 순간의 입력을 영속 데이터로 끌어올리는 유일한 통로는 <b>L0 → L2/L3</b>이다.</div>
+      </div>
+
+      <h4>L0 — 트리거 판정값 <span class="badge b-spec">명세</span></h4>
+      <p>트리거 발동 순간 엔진이 자동 계산하는 임시 출력값. Blackboard에 기록되지 않으며 사이클 종료 시 소멸. Condition에서 직접 참조는 같은 사이클 안에서만 가능하다. 판정값 16종:</p>
+      <table class="tbl">
+        <thead><tr><th style="width:20%">판정값</th><th style="width:12%">타입</th><th style="width:24%">범위</th><th>발생 트리거</th></tr></thead>
+        <tbody>
+          <tr><td><code>direction</code></td><td>String</td><td>left·right·up·down</td><td>onDragEnd, onSwipe</td></tr>
+          <tr><td><code>velocity</code></td><td>Float</td><td>0.0 ~ 10.0</td><td>onDragEnd, onSwipe</td></tr>
+          <tr><td><code>distance</code></td><td>Float</td><td>0 ~ px</td><td>onDragEnd, onSwipe</td></tr>
+          <tr><td><code>value</code></td><td>Float</td><td>0.0 ~ 1.0</td><td>onDragProgress (bindTo)</td></tr>
+          <tr><td><code>angle</code></td><td>Float</td><td>-180 ~ +180°</td><td>onRotateDrag</td></tr>
+          <tr><td><code>holdProgress</code></td><td>Float</td><td>0.0 ~ 1.0</td><td>onLongPress (bindTo)</td></tr>
+          <tr><td><code>complete</code></td><td>Boolean</td><td>true / false</td><td>onLongPress·onWipeDrag·onPinch·onStrokeSequence</td></tr>
+          <tr><td><code>cancelled</code></td><td>Boolean</td><td>true / false</td><td>onLongPress</td></tr>
+          <tr><td><code>match</code></td><td>Boolean</td><td>true / false</td><td>onDropToTarget</td></tr>
+          <tr><td><code>strokeAccuracy</code></td><td>Float</td><td>0.0 ~ 1.0</td><td>onStrokeSequence</td></tr>
+          <tr><td><code>sequenceProgress</code></td><td>Float</td><td>0.0 ~ 1.0</td><td>onStrokeSequence</td></tr>
+          <tr><td><code>orbitAngle</code></td><td>Float</td><td>0.0 ~ 360.0°</td><td>onOrbitDrag (bindTo)</td></tr>
+          <tr><td><code>computedPhase</code></td><td>String</td><td>new·crescent·quarter·gibbous·full</td><td>onOrbitDrag</td></tr>
+          <tr><td><code>correct</code></td><td>Boolean</td><td>true / false</td><td>onConnect</td></tr>
+          <tr><td><code>scale</code></td><td>Float</td><td>0.1 ~ 5.0</td><td>onPinch</td></tr>
+        </tbody>
+      </table>
+
+      <h4>L1 — 유닛 실행 상태 <span class="badge b-spec">명세</span></h4>
+      <p>Spine 런타임이 내부 관리하는 애니메이션 실행 상태. <strong>작가가 직접 선언·읽기 불가</strong>하며, State 노드 파라미터(animName, loop, transitionTime 등)로 간접 제어한다. 작가는 <code>onAnimationEnd</code> 같은 트리거로 “끝났는지”를 감지할 뿐이다.</p>
+      <div class="note teal">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">비유 — 캐릭터가 스스로 아는 “지금 내 동작”</span>신데렐라 유닛이 화면에 있다고 하자. 이 캐릭터는 매 순간 어떤 상태에 있다 — 지금 “걷기”를 재생 중인가? 몇 % 진행됐나(0.0~1.0)? 끝났나(<code>onAnimationEnd</code> 시점인가)? 루프인가 1회인가? 이 <b>“지금 이 유닛이 무슨 동작을 어디까지 하고 있나”</b>가 L1이다. 작가가 “걷기 재생해”라고 시키면(State 노드), 그 뒤 “지금 70% 진행됨” 같은 추적은 <b>엔진이 매 프레임 알아서</b> 한다. 그래서 L1은 블랙보드(작가의 변수 그릇)에 없고, 애니메이션 엔진 안에 살며 엔진이 주인이다.</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">상태 항목</th><th style="width:14%">타입</th><th style="width:34%">설명</th><th>제어 방법</th></tr></thead>
+        <tbody>
+          <tr><td><code>currentAnimation</code></td><td>String</td><td>현재 재생 중인 Spine 트랙 이름</td><td>State → animName</td></tr>
+          <tr><td><code>animationTime</code></td><td>Float(초)</td><td>현재 재생 위치</td><td>엔진 자동 · onAnimationEnd로 감지</td></tr>
+          <tr><td><code>loopCount</code></td><td>Integer</td><td>루프 반복 횟수</td><td>State → loop</td></tr>
+          <tr><td><code>transitionActive</code></td><td>Boolean</td><td>전환(blend) 진행 여부</td><td>State → transitionTime</td></tr>
+          <tr><td><code>dragSyncBinding</code></td><td>String</td><td>bindTo로 연결된 L2 변수명</td><td>Trigger → bindTo</td></tr>
+          <tr><td><code>particleActive</code></td><td>Boolean</td><td>파티클 재생 여부</td><td>State → particlePreset</td></tr>
+        </tbody>
+      </table>
+
+      <h4>L2 — 테이크 씬 변수 <span class="badge b-impl">구현됨</span></h4>
+      <p>한 테이크 안에서 여러 유닛이 공유하는 Blackboard 변수. 테이크 진입 시 기본값 초기화, 이탈 시 소멸(필요한 값은 이동 전 L3로 승격). RC.0의 Variables 탭에 대응한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">변수</th><th style="width:12%">타입</th><th style="width:10%">기본값</th><th style="width:26%">L0 bindTo</th><th>용도</th></tr></thead>
+        <tbody>
+          <tr><td><code>quiz_correct</code></td><td>Boolean</td><td>false</td><td>—</td><td>정답 여부 보존</td></tr>
+          <tr><td><code>quiz_attempt_count</code></td><td>Integer</td><td>0</td><td>—</td><td>시도 횟수 (힌트 조건)</td></tr>
+          <tr><td><code>selected_choice</code></td><td>String</td><td>""</td><td>—</td><td>선택한 보기 ID</td></tr>
+          <tr><td><code>hint_shown</code></td><td>Boolean</td><td>false</td><td>—</td><td>힌트 중복 방지</td></tr>
+          <tr><td><code>drag_progress</code></td><td>Float</td><td>0.0</td><td>onDragProgress.value</td><td>드래그 진행 실시간 동기화</td></tr>
+          <tr><td><code>hold_progress</code></td><td>Float</td><td>0.0</td><td>onLongPress.holdProgress</td><td>충전 게이지 연동</td></tr>
+          <tr><td><code>orbit_angle</code></td><td>Float</td><td>0.0</td><td>onOrbitDrag.orbitAngle</td><td>달 위상 애니 연동</td></tr>
+          <tr><td><code>stroke_step</code></td><td>Integer</td><td>0</td><td>—</td><td>완료 획 번호</td></tr>
+          <tr><td><code>last_accuracy</code></td><td>Float</td><td>0.0</td><td>L0.strokeAccuracy 복사</td><td>L0→L2 보존 예시</td></tr>
+          <tr><td><code>sequence_progress</code></td><td>Float</td><td>0.0</td><td>—</td><td>전체 획 진행률</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 방향 확정 — L2 추가 변수: 권장이 아니라 “필수 채택” 강권</span>
+        명세가 권장하는 5종 — <code>take_id</code> · <code>unit_step</code> · <code>branch_flag</code> · <code>replay_count</code> · <code>elapsed_ms</code> — 은 <b>“있으면 좋은” 선택지가 아니라, 플레이북이 제대로 동작하려면 사실상 반드시 필요한 변수</b>다. 본 기획서는 이 5종을 <b>전부 채택하는 것을 강하게 권고</b>한다.
+        <br><br><b>왜 필수에 가까운가:</b> 분기 추적(<code>branch_flag</code>), 활동 단계 진행(<code>unit_step</code>), 재시도 흐름(<code>replay_count</code>), 현재 위치 식별(<code>take_id</code>), 시간 기반 힌트·연출(<code>elapsed_ms</code>) — 모두 5부 카드 설계와 6부 인터랙션·퀴즈가 전제하는 상태값이다. 이 변수들이 없으면 “직렬 조건 연결”도 “결과 카드 재사용”도 우회 구현으로 떼워야 하고, 그 우회가 오히려 작가 복잡도를 키운다. 즉 빼는 쪽이 비용이 더 크다.
+        <br><br><b>남은 확인(채택 여부가 아니라 구현 정합성):</b> RC.0 Variables 탭에 현재 어느 변수까지 들어있는지 엔진 라인이 확인해, <b>누락분을 추가하는 방향으로</b> 정비한다. “넣을지 말지”가 아니라 “이미 있는지, 없으면 추가”의 문제로 다룬다.
+      </div>
+
+      <h4>L3 — 에피소드 글로벌 변수 <span class="badge b-impl">구현됨</span></h4>
+      <p>테이크·에피소드를 넘어 유지되는 영속 변수. <strong>서버 동기화 대상</strong>. 에피소드 결과 판정과 콘텐츠 잠금 해제의 핵심.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">변수</th><th style="width:12%">타입</th><th style="width:10%">초기값</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><td><code>quiz_score</code></td><td>Integer</td><td>0</td><td>누적 점수. 엔딩 분기에 사용</td></tr>
+          <tr><td><code>chapter_progress</code></td><td>Float</td><td>0.0</td><td>진행률 (완료 테이크 / 전체)</td></tr>
+          <tr><td><code>ending_flag</code></td><td>Integer</td><td>0</td><td>도달 엔딩 (0=미완 1=일반 2=배드 3=굿)</td></tr>
+          <tr><td><code>total_play_time</code></td><td>Integer</td><td>0</td><td>누적 플레이 시간(초)</td></tr>
+          <tr><td><code>earned_item[]</code></td><td>Array</td><td>[]</td><td>획득 아이템 ID 배열</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 방향 확정 — L3 추가 변수: 권장이 아니라 “필수 채택” 강권</span>
+        명세 권장 6종 — <code>completed_takes</code> · <code>take_scores</code> · <code>best_score</code> · <code>unlock_flags</code> · <code>user_path</code> · <code>episode_id</code> — 은 잠금 해제·복습·크로스 테이크 기억의 토대다. 본 기획서는 이 6종도 <b>전부 채택을 강하게 권고</b>한다.
+        <br><br><b>왜 필수에 가까운가:</b> 교육 콘텐츠의 핵심 가치인 <b>“이어서 학습·복습·성취 기록”</b>이 이 변수들 위에서 성립한다. <code>completed_takes</code>·<code>take_scores</code>·<code>best_score</code>가 없으면 진도·성취가 휘발되고, <code>unlock_flags</code>·<code>user_path</code>가 없으면 잠금 해제와 학습 경로 추적이 불가능하다. 이는 8부 수익화(부분유료·잠금 해제)와도 직결되므로, L3 누락은 기능 누락이 아니라 <b>제품 가치 자체의 누락</b>이다.
+        <br><br><b>남은 확인:</b> L3는 SDK 서버 동기화 대상이므로, 엔진 라인이 SDK 스키마에 6종이 반영돼 있는지 확인하고 <b>누락분을 추가하는 방향으로</b> 정비한다.
+      </div>
+
+      <h3 id="va-l2l3"><span class="hn">3.2</span> L2 vs L3 — 무엇을 어디에 담는가</h3>
+      <p>L2와 L3는 둘 다 블랙보드에 사는 “작가가 쓰는 변수”라 비슷해 보이지만, <strong>결정적으로 다른 한 가지</strong> 때문에 용도가 완전히 갈린다: <strong>테이크가 바뀌면 살아남느냐</strong>.</p>
+      <div class="note teal">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">한 줄 비유</span><b>L2는 “이 방에서만 쓰는 메모지”</b> — 방을 나가면 버려진다. <b>L3는 “수첩에 적어 들고 다니는 기록”</b> — 어디를 가든 따라온다. 나머지 모든 차이는 이 하나에서 파생된다.</p></div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th style="width:18%">기준</th><th style="width:41%">L2 · 테이크 씬 변수</th><th>L3 · 에피소드 글로벌</th></tr></thead>
+        <tbody>
+          <tr><td><strong>수명</strong></td><td>테이크 진입 ~ 이탈 (한 장면)</td><td>에피소드 완료 후에도 영속</td></tr>
+          <tr><td><strong>테이크 전환 시</strong></td><td><strong>초기화/소멸</strong> — 사라짐</td><td><strong>유지</strong> — 그대로 살아남음</td></tr>
+          <tr><td><strong>저장 위치</strong></td><td>Blackboard Layer 2 (클라이언트만)</td><td>Blackboard L3 <strong>+ 서버 동기화</strong></td></tr>
+          <tr><td><strong>앱 재시작 시</strong></td><td>사라짐 (휘발)</td><td><strong>서버에서 복원</strong></td></tr>
+          <tr><td><strong>주 용도</strong></td><td>한 장면 내 임시 상태 (선택·시도횟수·힌트)</td><td>누적·진도·결과 (점수·엔딩·잠금·경로기억)</td></tr>
+          <tr><td><strong>대표 변수</strong></td><td><code>selected_choice</code> <code>quiz_attempt_count</code> <code>hint_shown</code></td><td><code>quiz_score</code> <code>ending_flag</code> <code>earned_item[]</code> <code>user_path</code></td></tr>
+          <tr><td><strong>초기화</strong></td><td>매 테이크 진입마다</td><td>에피소드 최초 1회 (일부는 영영 안 함)</td></tr>
+          <tr><td><strong>네이밍</strong></td><td><code>{의미}</code> — 짧게, 재사용 OK</td><td><code>ep_{의미}</code> / <code>{의미}_flags</code></td></tr>
+        </tbody>
+      </table>
+
+      <h4>① L2의 “초기화”는 단점이 아니라 장점</h4>
+      <p><code>quiz_attempt_count</code>(시도 횟수)는 <strong>각 테이크마다 0에서 새로 세야</strong> 맞다. take_05에서 3번 틀린 게 take_06까지 따라오면 안 된다. L2라서 테이크가 바뀌면 자동으로 0이 되므로, 작가가 매번 “리셋” 명령을 넣을 필요가 없다. 또 <code>selected_choice</code> 같은 이름을 <strong>여러 테이크에서 충돌 없이 재사용</strong>할 수 있다.</p>
+
+      <h4>② L3가 “살아남아야” 하는 순간 — 점수 누적</h4>
+      <p><code>quiz_score</code>가 <strong>반드시 L3여야 하는 이유</strong>: take_01~07의 점수가 모두 누적된 값으로 분기해야 하기 때문이다. L2였다면 take_02 진입 시 0으로 초기화돼 누적이 불가능하다.</p>
+      <div class="flow">
+<span class="cm">take_01 정답</span> <span class="ar">→</span> <span class="l3">quiz_score += 10</span><br>
+<span class="cm">take_02 정답</span> <span class="ar">→</span> <span class="l3">quiz_score += 10</span> &nbsp;<span class="cm">(누적: 20)</span><br>
+&nbsp;&nbsp;... <br>
+<span class="cm">take_07 완료</span> <span class="ar">→</span> [Condition: <span class="l3">quiz_score</span> &gt;= 80]<br>
+&nbsp;&nbsp;<span class="ar">→</span> 80 이상이면 심화 경로, 아니면 복습 경로
+      </div>
+
+      <h4>③ L3만 할 수 있는 것 — 크로스 테이크 기억</h4>
+      <p>take_03의 선택을 take_09에서 기억해 대사를 바꾸는 인터랙티브 스토리의 핵심. 6개 테이크를 건너뛴 기억이 살아있으려면 L3여야 한다.</p>
+      <div class="flow">
+<span class="cm">take_03</span> <span class="ar">→</span> <span class="l3">user_path</span>에 "choice_b" 기록<br>
+&nbsp;&nbsp;<span class="cm">... 6개 테이크 지남 ...</span><br>
+<span class="cm">take_09</span> <span class="ar">→</span> [<span class="l3">user_path</span>에 "choice_b" 있으면?]<br>
+&nbsp;&nbsp;<span class="ar">→</span> 맞춤 대사 출력
+      </div>
+
+      <h4>가장 중요한 실무 규칙 — 승격(Promotion)</h4>
+      <p><strong>L2 값을 다음 테이크에서 쓰려면, 테이크를 떠나기 전에 L3로 “승격”시켜야 한다.</strong> 깜빡하면 그 테이크에서 한 일이 영영 사라진다 — 정답을 맞췄는데 점수에 반영이 안 되는 식이다.</p>
+      <svg width="100%" viewBox="0 0 680 320" role="img" style="margin:1rem 0">
+        <title>L2에서 L3로의 승격 흐름</title>
+        <desc>테이크 안의 L2 변수는 이탈 시 사라지므로 다음 테이크에 전달할 값은 이탈 전 L3로 승격해야 한다</desc>
+        <defs><marker id="arP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <g><rect x="30" y="50" width="250" height="200" rx="13" fill="rgba(93,169,233,.08)" stroke="#5DA9E9" stroke-width="0.5"/>
+        <text x="50" y="76" fill="#E4E7F2" font-size="14" font-weight="600" font-family="-apple-system,sans-serif">테이크 05 (진행 중)</text>
+        <text x="50" y="96" fill="#9aa3c4" font-size="12" font-family="-apple-system,sans-serif">진입 시 L2 자동 초기화</text></g>
+        <g><rect x="50" y="112" width="210" height="40" rx="8" fill="rgba(93,169,233,.1)" stroke="#5DA9E9" stroke-width="0.5"/>
+        <text x="155" y="132" fill="#9aa3c4" font-size="12" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,monospace">L2: quiz_correct = true</text></g>
+        <g><rect x="50" y="160" width="210" height="40" rx="8" fill="rgba(93,169,233,.1)" stroke="#5DA9E9" stroke-width="0.5"/>
+        <text x="155" y="180" fill="#9aa3c4" font-size="12" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,monospace">L2: attempt_count = 2</text></g>
+        <text x="155" y="228" fill="#6b7299" font-size="11.5" text-anchor="middle" font-family="-apple-system,sans-serif">이탈하면 이 둘은 소멸</text>
+        <g><rect x="400" y="50" width="250" height="120" rx="13" fill="rgba(93,202,165,.08)" stroke="#5DCAA5" stroke-width="0.5"/>
+        <text x="420" y="76" fill="#E4E7F2" font-size="14" font-weight="600" font-family="-apple-system,sans-serif">L3 (에피소드 내내 유지)</text>
+        <text x="420" y="96" fill="#9aa3c4" font-size="12" font-family="-apple-system,sans-serif">테이크 넘어도 살아남음</text></g>
+        <g><rect x="420" y="112" width="210" height="40" rx="8" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/>
+        <text x="525" y="132" fill="#9aa3c4" font-size="12" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,monospace">L3: quiz_score += 10</text></g>
+        <line x1="280" y1="132" x2="416" y2="132" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#arP)"/>
+        <text x="348" y="120" fill="#E4E7F2" font-size="13" font-weight="600" text-anchor="middle" font-family="-apple-system,sans-serif">승격</text>
+        <text x="348" y="150" fill="#6b7299" font-size="11" text-anchor="middle" font-family="-apple-system,sans-serif">(이탈 전)</text>
+        <g><rect x="400" y="196" width="250" height="54" rx="11" fill="rgba(45,53,86,.4)" stroke="#3a4470" stroke-width="0.5"/>
+        <text x="525" y="216" fill="#9aa3c4" font-size="11.5" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,sans-serif">take_06 진입 후에도</text>
+        <text x="525" y="234" fill="#9aa3c4" font-size="11.5" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,sans-serif">quiz_score는 그대로 누적됨</text></g>
+        <line x1="525" y1="170" x2="525" y2="192" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arP)"/>
+        <g><rect x="30" y="270" width="620" height="40" rx="9" fill="rgba(224,62,82,.08)" stroke="#E03E52" stroke-width="0.5"/>
+        <text x="340" y="290" fill="#9aa3c4" font-size="11.5" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,sans-serif">승격을 깜빡하면 = 그 테이크에서 한 일이 영영 사라짐 (정답 맞췄는데 점수 반영 안 됨)</text></g>
+      </svg>
+
+      <div class="note lav">
+        <div class="ic">?</div>
+        <div class="nb"><span class="nt">판단 기준 — 딱 하나</span>“이 값을 <b>다음 테이크에서도 써야 하나?</b>” → 예면 <b>L3</b>, 아니면 <b>L2</b>. 그리고 L2 결과를 다음 테이크로 전할 땐 이탈 전에 L3로 승격하는 Action을 잊지 말 것.</div>
+      </div>
+
+      <h3 id="va-blackboard"><span class="hn">3.3</span> 블랙보드와 스코프의 관계</h3>
+      <p>가장 헷갈리는 지점. <strong>블랙보드(④)는 변수가 실제로 담기는 “그릇”이고, 4계층 스코프(③)는 그 안을 나누는 “칸막이” 규칙</strong>이다. 둘은 별개 박스가 아니라 포함 관계다.</p>
+      <ul class="clean">
+        <li><strong>블랙보드는 L2·L3만 담는다.</strong> L0(휘발), L1(Spine 내부)은 블랙보드에 없다.</li>
+        <li><strong>“Layer별 TTL 자동 처리”는 L2에 적용</strong> — 테이크 이탈 시 L2 자동 소멸.</li>
+        <li><strong>서버는 L3만 본다.</strong> SDK 브릿지(⑤)가 L3 칸만 서버와 동기화.</li>
+      </ul>
+
+      <h3 id="va-bind"><span class="hn">3.4</span> 변수 이동 — bindTo · 승격 · 복사</h3>
+      <p>변수 시스템에는 값을 한 계층에서 다른 계층으로 옮기는 <strong>세 가지 이동</strong>이 있다. 이름이 비슷해 헷갈리기 쉬우나, 다루는 계층·시점·방법이 모두 다르다. 특히 <strong>승격과 bindTo는 전혀 다른 메커니즘</strong>이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:16%">이동</th><th style="width:14%">방향</th><th style="width:20%">시점</th><th style="width:24%">방법</th><th>목적</th></tr></thead>
+        <tbody>
+          <tr><td><strong>복사</strong></td><td><span style="color:var(--red)">L0</span> → <span style="color:var(--blue)">L2</span>/<span style="color:var(--teal)">L3</span></td><td>작가가 원할 때 1회</td><td><code>Action: SetVariable</code></td><td>휘발성 입력(L0)을 보존</td></tr>
+          <tr><td><strong>bindTo</strong></td><td><span style="color:var(--red)">L0</span> → <span style="color:var(--blue)">L2</span></td><td>매 프레임 자동·연속</td><td><code>Trigger</code>의 <code>bindTo</code> 파라미터</td><td>실시간 진행값을 애니메이션에 연동</td></tr>
+          <tr><td><strong>승격</strong></td><td><span style="color:var(--blue)">L2</span> → <span style="color:var(--teal)">L3</span></td><td>작가가 원할 때 1회 (보통 테이크 이탈 전)</td><td><code>Action: SetVariable</code> / <code>IncrementVariable</code></td><td>다음 테이크로 값 전달·영구 기록</td></tr>
+        </tbody>
+      </table>
+      <div class="note amber">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">승격 ≠ bindTo (가장 흔한 혼동)</span><b>승격</b>은 L2→L3로 값을 <b>Action 노드로 1번 올리는 것</b>(별도 함수가 아니라 SetVariable/IncrementVariable로 L3에 쓰는 행위 자체). <b>bindTo</b>는 L0→L2로 <b>매 프레임 자동 연결</b>하는 트리거 파라미터다. 방향(L2→L3 vs L0→L2)도 시점(1회 vs 연속)도 다르다.</div>
+      </div>
+
+      <h4>bindTo — 실시간 자동 복사</h4>
+      <p><code>bindTo</code>는 트리거의 실시간 진행값(L0)을 L2 변수에 <strong>자동·실시간으로 연결</strong>하는 메커니즘이다. L0→L2 복사를 매 프레임 자동으로 해주는 장치로 보면 된다.</p>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">예: 물주기 게이지</span><code>onLongPress(watering_can, bindTo='hold_progress')</code> → 누르는 동안 <code>holdProgress</code>(L0)가 <code>hold_progress</code>(L2)에 실시간 복사 → 그 L2 값이 물 게이지 애니메이션 <code>timeScale</code>에 매핑 → 게이지가 실시간으로 차오른다.</div>
+      </div>
+      <h4>서버 동기화 — L3만</h4>
+      <p>L0~L2는 클라이언트(브라우저) 안에서만 존재하고 앱을 끄면 사라진다. L3만 서버에 저장되어 앱을 껐다 켜도 유지된다. 흐름: <code>L3 변경 → 블랙보드 L3 우선 기록(빠름) → SDK가 서버 동기화 → 다음 실행 시 서버에서 재로드</code>.</p>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 서버 동기화 fallback: 필수 구현</span>
+        <b>결론:</b> L3 변수는 <b>서버 동기화 실패 시 로컬 캐시를 우선 적용하는 fallback을 반드시 구현한다.</b> 동작 규칙: ① 평소엔 SDK로 서버 동기화 ② 네트워크 단절·서버 응답 실패 시 <b>로컬 캐시에 우선 저장하고 학습을 끊지 않고 진행</b> ③ 연결이 복구되면 <b>큐에 쌓인 변경분을 서버에 재동기화</b>(last-write-wins 또는 타임스탬프 병합). L3 변수를 “필수 채택”으로 확정한 이상(3.1), 그 데이터가 안전하게 보존된다는 보장은 따라오는 전제 조건이다.
+        <br><br><b>fallback이 없을 경우의 문제(왜 필수인가):</b>
+        <ul style="margin:.4rem 0 0 1.1rem;padding:0">
+          <li><b>학습 진도·성취의 휘발.</b> 와이파이 단절 순간 <code>best_score</code>·<code>completed_takes</code>가 저장되지 않아, 아이가 푼 결과가 0으로 되돌아간다. 교육 콘텐츠에서 가장 치명적인 실패다.</li>
+          <li><b>잠금 해제 상태 소실.</b> <code>unlock_flags</code>가 날아가면 결제·진행으로 연 콘텐츠가 다시 잠긴다 — 8부 수익화(부분유료) 신뢰도에 직접 타격.</li>
+          <li><b>학습 중단 강제.</b> fallback 없이 서버 응답을 기다리면, 네트워크가 불안정한 환경(어린이 태블릿·이동 중)에서 진행이 멈추거나 앱이 먹통이 된다.</li>
+          <li><b>이어하기 불가.</b> <code>user_path</code> 미저장 시 “이어서 학습”이 깨져, 매번 처음부터 다시 해야 한다.</li>
+          <li><b>재동기화 충돌.</b> 로컬·서버 중 어느 쪽이 최신인지 판단 규칙이 없으면, 복구 시 오래된 값이 최신 값을 덮어쓰는 데이터 손상이 발생한다.</li>
+        </ul>
+        <span style="display:block;margin-top:.5rem;font-size:12px;color:var(--txt3,#888)">※ 구현·검증은 엔진 라인(개발자 A) 담당. 본 기획서는 “fallback 존재”를 선택이 아닌 필수 요구사항으로 확정한다.</span>
+      </div>
+
+      <div class="decided">
+        <span class="dt">✓ 확정 — bindTo 연결: 씬 이탈·전환 시 항상 자동 해제</span>
+        <b>결론:</b> 트리거 실시간 값을 L2 Float 변수에 잇는 <code>bindTo</code> 연결(예: <code>onDragProgress(bindTo='drag_progress')</code>, <code>onLongPress(bindTo='hold_progress')</code>)은 <b>해당 테이크(씬)를 이탈하거나 다른 씬으로 전환되는 순간 반드시 함께 해제된다.</b> L2 변수가 <code>onSceneExit</code>에서 자동 소멸하는 것과 동일한 타이밍에, 그 변수에 걸린 모든 bindTo 바인딩도 같이 끊는다. 바인딩 해제는 작가가 신경 쓸 일이 아니라 엔진이 자동 보장하는 동작이다.
+        <br><br><b>해제되지 않을 경우의 문제(왜 필수인가):</b>
+        <ul style="margin:.4rem 0 0 1.1rem;padding:0">
+          <li><b>유령 값 오작동.</b> 다음 씬으로 넘어갔는데 이전 드래그·홀드 진행값이 변수에 남아, 손대지도 않은 애니메이션이 멋대로 재생되거나 게이지가 차 있는 상태로 시작된다.</li>
+          <li><b>변수 오염(재사용 충돌).</b> 같은 변수명(<code>drag_progress</code> 등)을 다른 씬에서 다시 쓸 때, 이전 바인딩이 살아 있으면 두 씬의 입력이 한 변수로 섞여 값이 오염된다.</li>
+          <li><b>메모리 누수.</b> 죽은 바인딩이 씬을 넘길 때마다 쌓여, 매 프레임 콜백이 누적되고 장시간 플레이 시 성능 저하·발열을 유발한다.</li>
+          <li><b>조건 오판정.</b> 해제 안 된 옛 값으로 Condition이 평가돼, “완료했다고 잘못 인식”하거나 분기가 엉뚱하게 갈린다.</li>
+          <li><b>디버깅 난이도 폭증.</b> 증상이 “가끔·특정 씬 순서에서만” 나타나 재현이 어렵고, 작가가 원인을 못 찾는 버그가 된다.</li>
+        </ul>
+        <span style="display:block;margin-top:.5rem;font-size:12px;color:var(--txt3,#888)">※ 구현·검증은 엔진 라인(개발자 A) 담당. Parallel 평가 시점은 5.3에서 별도 확정.</span>
+      </div>
+      <h3 id="va-author"><span class="hn">3.5</span> 그래서 작가에게는 어떻게 보이나 <span class="anchor-pill">→ 상세는 7부</span></h3>
+      <p>여기까지 본 L0~L3, 복사·bindTo·승격은 모두 <strong>개발자의 머릿속 모델</strong>이다. 작가(교사·기획자)는 이 계층을 <strong>전혀 몰라야</strong> 한다. “이 변수는 L2라서 다음 테이크에서 사라져요”라고 말하는 순간 실패다.</p>
+      <p>핵심 원리는 <strong>계층을 숨기고, 작가가 이해하는 일상 언어로 환원</strong>하는 것이다. 작가가 답할 질문은 단 하나 — <strong>“이 정보를 이 장면에서만 쓸까, 이야기 끝까지 쓸까?”</strong></p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td><code>L2</code> 변수 (테이크 이탈 시 소멸)</td><td>“이 장면에서만 기억”</td></tr>
+          <tr><td><code>L3</code> 변수 (영속 + 서버)</td><td>“이야기 끝까지 기억”</td></tr>
+          <tr><td><code>L2 → L3</code> 승격 (Action 노드)</td><td>체크박스: “다음 장면에도 가져가기”</td></tr>
+          <tr><td><code>L0 → L2</code> 복사 · bindTo</td><td>자동 처리 (작가 화면에 없음)</td></tr>
+          <tr><td><code>L0</code> 판정값 · <code>L1</code> 유닛 상태</td><td>완전히 숨김 (엔진 영역)</td></tr>
+        </tbody>
+      </table>
+      <p>작가가 마주칠 화면은 세 장면으로 요약된다:</p>
+      <ul class="clean">
+        <li><strong>만들 때</strong> — “언제까지 기억할까요?” 두 선택지(이 장면만 / 이야기 끝까지)로 계층을 환원.</li>
+        <li><strong>볼 때</strong> — 정보 목록에서 색·아이콘으로 구분하고, “다음 장면에서 0으로” 같은 안내로 결과를 미리 보여줌(승격 깜빡 예방).</li>
+        <li><strong>바꿀 때</strong> — “다음 장면에도 가져가기” 체크박스 하나로 승격. Action 노드·SetVariable은 작가가 모름.</li>
+      </ul>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">설계 철학 — 의도만 묻고, 계층은 시스템이 번역</span>작가는 “변수가 어디 사는지(계층)”가 아니라 “이 정보를 언제까지 기억할지(의도)”만 생각한다. 시스템이 그 의도를 L2/L3 생성, 승격 Action 자동 삽입, bindTo 처리로 번역한다. <b>구체적인 작가용 UI/UX 목업과 동작은 7부(비개발자 저작)에서 상세히 다룬다.</b></div>
+      </div>
+    </section>
+
+    <!-- ============ 4부 ============ -->
+    <div class="part" id="triggers">
+      <div class="pn">PART 4</div>
+      <h2>트리거 시스템</h2>
+      <div class="pd">16종 트리거 전체 명세와 RC.0 구현 현황. 출처: 에듀툰 엔진 문서 V0.3.1.</div>
+    </div>
+
+    <section>
+      <h3 id="tr-what"><span class="hn">4.1</span> 트리거란 무엇인가</h3>
+      <p>트리거는 <strong>“무언가 일어났다”는 신호</strong>다. 사용자가 탭하거나, 드래그하거나, 시간이 다 됐을 때 — 그 순간을 엔진이 감지해 “이제 반응할 차례”라고 알린다. 모든 인터랙션의 출발점이다.</p>
+      <div class="note teal">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">트리거 → 반응의 첫 단추</span>플레이북의 모든 동작은 <b>트리거(신호) → 조건(판단) → 액션(실행)</b> 순서로 흐른다. 트리거가 없으면 아무 일도 시작되지 않는다. “버튼을 누르면 문이 열린다”에서 <b>“누르면”이 트리거</b>다.</div>
+      </div>
+      <p>트리거가 발동하면 그 순간의 정보가 <strong>L0 판정값</strong>으로 생긴다(3부 참조). 예를 들어 드래그 트리거는 “어느 방향으로, 얼마나 빠르게” 같은 값을 만든다. 이 값으로 조건을 판단해 분기한다.</p>
+
+      <h3 id="tr-catalog"><span class="hn">4.2</span> 16종 전체 명세 <span class="anchor-pill">출처: V0.3.1</span></h3>
+      <p>에듀툰 엔진 V0.3.1에서 트리거가 16종으로 확정됐다. 입력 성격에 따라 5개 카테고리로 묶인다. 각 트리거가 만드는 L0 판정값까지 함께 정리한다.</p>
+
+      <h4>기본 입력 <span class="badge b-impl">대부분 구현됨</span></h4>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">트리거</th><th style="width:14%">분류</th><th style="width:28%">L0 판정값</th><th>주요 활용</th></tr></thead>
+        <tbody>
+          <tr><td><code>onClick</code></td><td>Point</td><td>—</td><td>탭, 버튼, 스위치, 선택지</td></tr>
+          <tr><td><code>onScrollEnter/Leave</code></td><td>Scroll</td><td>—</td><td>씬 진입·이탈</td></tr>
+          <tr><td><code>onAnimationEnd</code></td><td>System</td><td>—</td><td>상태 전환 자동화</td></tr>
+          <tr><td><code>onTimerEnd(ms)</code></td><td>System</td><td>—</td><td>경과 시간 후 힌트 자동 표시</td></tr>
+          <tr><td><code>onVariableChange(v)</code></td><td>System</td><td>—</td><td>변수값 조건부 반응</td></tr>
+        </tbody>
+      </table>
+
+      <h4>드래그·제스처 <span class="badge b-partial">일부만 구현</span></h4>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">트리거</th><th style="width:14%">분류</th><th style="width:28%">L0 판정값</th><th>주요 활용</th></tr></thead>
+        <tbody>
+          <tr><td><code>onDragEnd(target,dir)</code></td><td>Drag</td><td>direction</td><td>핸들, 방향 선택</td></tr>
+          <tr><td><code>onDragProgress(target)</code></td><td>Drag</td><td>value (0~1)</td><td>슬라이더, 실시간 제어</td></tr>
+          <tr><td><code>onRotateDrag(target)</code></td><td>Rotate</td><td>angle, complete</td><td>시동키, 다이얼</td></tr>
+          <tr><td><code>onSwipe(dir,zone)</code></td><td>Swipe</td><td>direction, velocity</td><td>씬 전환, 페이지 이동</td></tr>
+        </tbody>
+      </table>
+
+      <h4>고급 교육형 제스처 <span class="badge b-todo">미구현 (플레이북 핵심)</span></h4>
+      <p>교육 콘텐츠의 차별점이 되는 제스처들. RC.0에 없으며 플레이북에서 신규 개발해야 한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">트리거</th><th style="width:14%">분류</th><th style="width:30%">L0 판정값</th><th>주요 활용</th></tr></thead>
+        <tbody>
+          <tr><td><code>onDropToTarget(obj,slot)</code></td><td>Drop</td><td>match</td><td>슬롯 배치, 분류, 퍼즐</td></tr>
+          <tr><td><code>onOrbitDrag(obj,center)</code></td><td>Orbit</td><td>orbitAngle, computedPhase</td><td>공전, 궤도 탐구 (달 위상)</td></tr>
+          <tr><td><code>onWipeDrag(obj,path)</code></td><td>Wipe</td><td>progress, accuracy</td><td>닦기, 칠하기, 경로 추종</td></tr>
+          <tr><td><code>onStrokeSequence(obj,seq)</code></td><td>Stroke</td><td>currentStroke, strokeAccuracy, complete</td><td>한자 쓰기, 기술 시전</td></tr>
+          <tr><td><code>onPinch(target)</code> <span class="badge b-spec">V0.3.1</span></td><td>Pinch</td><td>scale, direction</td><td>세포 확대, 지도 줌</td></tr>
+          <tr><td><code>onLongPress(target,ms)</code> <span class="badge b-spec">V0.3.1</span></td><td>Hold</td><td>holdProgress, complete, cancelled</td><td>물주기, 에너지 충전</td></tr>
+          <tr><td><code>onConnect(src,target)</code> <span class="badge b-spec">V0.3.1</span></td><td>Connect</td><td>correct</td><td>회로 연결, 먹이사슬, 매칭</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="tr-range"><span class="hn">4.3</span> 트리거 범위 · 임계치</h3>
+      <p>각 트리거는 판정값이 움직이는 <strong>범위</strong>와, 작가가 조정하는 <strong>임계치</strong>를 가진다. 트리거는 눈에 안 보이는 개념이라(“얼마나 빨라야 스와이프인가?”는 이름만으론 모른다) 이 값들을 <strong>미리보기 패널에서 시각화</strong>해 작가가 보고 만지며 고르게 한다. 아래 표는 그 명세이자 패널의 데이터 소스다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:20%">트리거</th><th style="width:24%">판정값 / 범위</th><th style="width:24%">임계치 (작가 조정)</th><th>미리보기 시각화</th></tr></thead>
+        <tbody>
+          <tr><td><code>onLongPress</code></td><td>holdProgress 0.0~1.0</td><td>durationMs (예: 2000)</td><td>게이지 차오르는 속도</td></tr>
+          <tr><td><code>onDragProgress</code></td><td>value 0.0~1.0</td><td>—</td><td>드래그 → 값 실시간 연동</td></tr>
+          <tr><td><code>onSwipe</code></td><td>velocity 0~10, direction</td><td>최소 인식 속도</td><td>느린 끌기 vs 빠른 스와이프</td></tr>
+          <tr><td><code>onRotateDrag</code></td><td>angle -180~+180°</td><td>목표 각도 + 허용오차</td><td>다이얼 회전 범위</td></tr>
+          <tr><td><code>onPinch</code></td><td>scale 0.1~5.0</td><td>목표 배율 (예: 2.0)</td><td>확대/축소 배율 변화</td></tr>
+          <tr><td><code>onOrbitDrag</code></td><td>orbitAngle 0~360°</td><td>computedPhase 구간</td><td>공전 → 위상 자동 분류</td></tr>
+          <tr><td><code>onWipeDrag</code></td><td>progress 0~1, accuracy 0~1</td><td>완료 임계 (예: 0.8)</td><td>닦인 비율 + 경로 정확도</td></tr>
+          <tr><td><code>onStrokeSequence</code></td><td>strokeAccuracy 0~1</td><td>정답 임계 (예: 0.6), 최대 8획</td><td>획별 정확도 판정</td></tr>
+          <tr><td><code>onDropToTarget</code></td><td>match true/false</td><td>스냅 인식 거리</td><td>슬롯 맞음/틀림</td></tr>
+          <tr><td><code>onConnect</code></td><td>correct true/false</td><td>정답 쌍 (씬당 최대 10)</td><td>연결선 정오답</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">미리보기 패널 — node_editor에서 검증된 경험</span>샘플 에디터(<code>node_editor_V0.3.1</code>)에서 작가가 동작 미리보기 패널로 변수 범위·임계치를 직접 보며 판단할 수 있었던 경험을 계승한다. 작가가 트리거를 고르고 임계치 슬라이더를 만지면 미리보기가 실시간으로 반응한다. <b>패널 UI/UX는 5부(노드 에디터)·7부(비개발자 저작)에서 본격적으로 다룬다.</b></div>
+      </div>
+
+      <h4>onStrokeSequence — 획 저작 방식</h4>
+      <p>한자·알파벳·한글처럼 글자가 많은 경우, 작가가 획을 일일이 좌표로 그리는 것은 부담이 크다. 그래서 핵심은 <strong>“작가가 한 번 시연하면 그게 곧 정답 데이터가 되는”</strong> 방식이다 — 작가가 글씨·그림 이미지를 올리고 그 위에 순서대로 획을 그으면, 시스템이 방향·각도·순서를 추출해 시퀀스를 만든다. 엔진은 “무슨 글자인지” 알 필요 없이 이 시퀀스(좌표·방향·순서)만으로 판정하므로, 외부 획순 DB 없이도 모든 문자·그림이 지원된다. DB 자동 생성은 향후 계약·데이터 확보 시 동일 포맷 위에 얹는 선택 옵션이다(아래 확정 박스).</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">입력 경로</th><th style="width:34%">대상</th><th>작가 비용</th></tr></thead>
+        <tbody>
+          <tr><td><b>이미지 + 작가 획순 시연</b> (V1 표준)</td><td>한자·한글·영문·숫자·자유 그림 — 전부</td><td>낮음~중간</td></tr>
+          <tr><td>이미지 + 점 찍기</td><td>획이 단순한 특수문자·도형</td><td>낮음</td></tr>
+          <tr><td>글자 입력 → DB 자동 생성 (선택 옵션)</td><td>DB 커버 문자 (계약 시)</td><td>거의 0 (검수만)</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 획순: 작가 시연 기반 생성을 표준으로, DB는 선택 옵션</span>
+        <b>결론:</b> V1 표준 경로는 <b>“이미지 제출 → 작가가 그 위에 직접 획순 시연 → 시스템이 방향·각도·순서를 추출해 시퀀스 생성”</b>이다. 외부 획순 DB(KanjiVG 등) 자동 생성은 <b>V1 필수 의존에서 제외</b>하고, 관련 계약·대규모 데이터 확보 시 동일 시퀀스 포맷 위에 얹는 <b>선택 옵션</b>으로 둔다.
+        <br><br><b>표준 경로 동작:</b> ① 작가가 흰색/투명 배경의 글씨·그림 이미지 1장을 올린다 ② 작가가 그 위에 1획·2획·3획… 순서대로 직접 긋는다 ③ 시스템이 각 획의 시작점·끝점·방향·각도를 추출하고 그은 순서를 시퀀스 번호로 기록한다. 결과물은 <b>이미지(시각 자산) + 획 시퀀스(판정 근거)</b> 한 쌍이며, 유저 입력을 이 시퀀스와 DTW로 대조해 정답을 판정한다.
+        <br><br><b>이 방식을 표준으로 둔 이유:</b>
+        <ul style="margin:.4rem 0 0 1.1rem;padding:0">
+          <li><b>엔진은 “무슨 글자인지” 알 필요가 없다.</b> 정답 판정에 필요한 건 좌표·방향·순서라는 순수 기하 데이터뿐(V0.3.1 6.9 시퀀스 JSON)이라, 작가 시연으로 DB와 완전히 동일한 데이터가 나온다.</li>
+          <li><b>DB 라이선스·커버리지·한글 문제 소멸.</b> 한자·한글·영문·특수문자·자유 그림(별 등) 무엇이든 작가가 그을 수 있으면 지원된다. 한글 자모 조합 획순을 자체 구현할지 고민할 필요가 없다.</li>
+          <li><b>계약 발생 시 얹기 쉽다.</b> 추후 DB 계약이 생기면 “글자 입력 → DB 1차 생성 → 작가 검수”를 동일 포맷 위에 올리기만 하면 되고, 엔진은 손대지 않는다.</li>
+        </ul>
+        <b>현실 고려사항:</b> 작가 비용은 “검수만(거의 0)”이 아니라 <b>낮음~중간</b>(글자 수만큼 시연 필요)이나, 한 콘텐츠의 학습 글자는 보통 수십 개 수준이라 감당 가능하다. V0.3.1 9.1의 <b>최대 8획</b> 제약은 유효하며 복잡한 한자는 시퀀스를 분리한다. 작가가 그은 획이 곧 정답 기준이므로 유저 입력 허용 오차(<code>tolerance</code>)는 시스템 기본값(예: ±35°)을 제공한다.
+        <br><br><span style="font-size:12px;color:var(--txt3,#888)">※ V0.4 로드맵의 “onStrokeSequence 자동 인식 라이브러리(KanjiDB) 연동”은 이 표준 위의 선택 옵션으로 재배치. 획 저작 UI/UX 상세는 7부에서 다룬다.</span>
+      </div>
+
+      <h4>획 평가 방법론 — "글자 인식"이 아니라 "시퀀스 비교"</h4>
+      <p>중요한 구분: 우리는 학습자가 그은 것이 <b>무슨 글자인지 맞히지 않는다</b>. 채점 대상은 오직 <b>작가가 시연해 만든 정답 시퀀스 ↔ 학습자가 그은 시퀀스</b>의 닮음 정도다. 따라서 글자 인식용 알고리즘($1·$N·$P 같은 제스처 분류, 8-방향 한자 인식, HMM 글자 모델 등)은 <b>불필요</b>하다 — 그것들은 "이 획이 어떤 글자/기호냐"를 분류하는 도구이고, 우리에게 정답은 이미 작가 시연으로 주어져 있기 때문이다.</p>
+      <p>그래서 엔진이 갖춰야 할 것은 <b>두 시퀀스가 얼마나 닮았는지 재는 비교·채점</b> 세 요소다:</p>
+      <table class="tbl">
+        <thead><tr><th style="width:26%">방법</th><th style="width:40%">역할</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td><b>DTW (Dynamic Time Warping)</b></td><td>작가 시퀀스와 학습자 시퀀스를 시간축으로 정렬해 전체 닮음 점수 산출</td><td>속도 차이(천천히/빨리 그음)를 흡수. 온라인 필기 비교의 표준</td></tr>
+          <tr><td><b>구간별 방향 비교</b></td><td>꺾인 획(예: '山' 2획 ㄴ자)을 코너에서 구간으로 나눠 각 구간 방향을 정답과 대조</td><td>단순 시작-끝 직선 비교로는 못 잡는 <b>꺾임 방향·순서</b>를 평가</td></tr>
+          <tr><td><b>획 오류 3분류</b></td><td>틀린 유형을 분류해 피드백: ① 생성 오류(역방향·분리·병합) ② 관계 오류(길이·위치) ③ 순서 오류</td><td>아이에게 "어디가 왜 틀렸는지" 알려주는 교육 피드백</td></tr>
+        </tbody>
+      </table>
+      <div class="note amber"><div class="ic">!</div><div class="nb">
+        <span class="nt">꺾인 획(ㄴ/L자) 평가가 핵심 난점</span>
+        '山'의 2획처럼 한 획 안에서 방향이 바뀌는 경우, 시작점과 끝점만 비교하면 대각선과 구분되지 않아 잘못 통과된다. 그래서 <b>코너(꺾임점)를 검출해 획을 구간으로 분할</b>한 뒤 구간마다 방향을 채점한다(예: ㄴ자 = "아래로" 구간 + "오른쪽으로" 구간). 코너 검출은 ShortStraw류(등간격 리샘플 후 곡률 기반)로 가볍게 구현 가능하다. 학습자의 운동 능력 편차를 위해 방향 허용 오차(<code>tolerance</code>, 기본 ±35°)는 <b>적응형</b>으로 두어 연령·난이도에 맞게 조정한다.
+      </div></div>
+      <div class="codeg"><code>// 정답 시퀀스(작가 시연 추출)와 학습자 입력 비교 개념
+evalStroke(userPath, authorStroke):
+  segs   = splitAtCorners(authorStroke)    // 코너에서 구간 분할 (ㄴ자→2구간)
+  uSegs  = resample(userPath, segs.length) // 같은 구간 수로 리샘플
+  score  = avg( 1 - angleDiff(segs[i], uSegs[i]) / 180  for each i )
+  pass   = score >= 1 - tolerance/90       // 적응형 허용 오차
+  errors = classify(production | relationship | order)  // 피드백용</code></div>
+      <p class="src" style="font-size:12px;color:var(--txt3)">※ 상세 알고리즘 비교(가능한 기법 전체와 우리 용도에 맞는 선택 근거)는 별도 검토 자료로 정리. 데모(book_node_editor)의 evalStroke는 이 방법론의 체감용 단순 구현이며, 실제 엔진은 DTW로 구간 대응을 더 유연하게 처리한다.</p>
+
+      <h3 id="tr-rc0"><span class="hn">4.4</span> RC.0 구현 현황 — 16종 중 6종</h3>
+      <p>RC.0 실측 결과, 노드 시퀀스 에디터의 트리거 카탈로그에는 <strong>6종만</strong> 구현되어 있다. 나머지 10종이 플레이북에서 추가해야 할 목록이다.</p>
+      <div class="grid g2">
+        <div class="card" style="border-color:rgba(93,202,165,.35)">
+          <div class="kt" style="color:var(--teal)">구현됨 (6)</div>
+          <div class="kv"><code>Click</code> · <code>ScrollEnter</code> · <code>ScrollLeave</code> · <code>TimerEnd</code> · <code>DragEnd</code> · <code>Swipe</code></div>
+        </div>
+        <div class="card" style="border-color:rgba(224,62,82,.35)">
+          <div class="kt" style="color:var(--red)">추가 필요 (11)</div>
+          <div class="kv"><code>onAnimationEnd</code> · <code>onVariableChange</code> · <code>onDragProgress</code> · <code>onRotateDrag</code> · <code>onDropToTarget</code> · <code>onOrbitDrag</code> · <code>onWipeDrag</code> · <code>onStrokeSequence</code> · <code>onPinch</code> · <code>onLongPress</code> · <code>onConnect</code></div>
+        </div>
+      </div>
+      <div class="note amber">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">우선순위</span>추가 10종 중 <b>onDragProgress·onLongPress·onDropToTarget·onConnect</b>가 교육 인터랙션의 핵심(실시간 게이지, 짝맞추기, 연결)이다. 6부(인터랙션·퀴즈)의 엔진 3개와 연결해 우선 개발한다.</div>
+      </div>
+
+      <h3 id="tr-constraint"><span class="hn">4.5</span> 트리거 설계 제약</h3>
+      <p>각 트리거에는 V0.3.1에서 정의된 동작 제약이 있다. 일부는 합리적이나, 일부는 플레이북 단계에서 재검토가 필요하다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">제약 항목</th><th style="width:36%">제한 내용</th><th>우회 방법</th></tr></thead>
+        <tbody>
+          <tr><td><code>onPinch</code> 환경</td><td>모바일 터치 전용 (데스크톱은 스크롤 휠 대체)</td><td>—</td></tr>
+          <tr><td><code>onConnect</code> 연결 쌍</td><td>씬당 최대 10쌍</td><td>씬 분리</td></tr>
+          <tr><td><code>onStrokeSequence</code> 획 수</td><td>최대 8획</td><td>시퀀스 분리</td></tr>
+          <tr><td><code>onOrbitDrag</code> 궤도</td><td>원형만 (타원 미지원)</td><td>V0.4 예정</td></tr>
+          <tr><td><code>onWipeDrag</code> 경로</td><td>직선/곡선 사전 등록 필요</td><td>V0.4 자유 경로 예정</td></tr>
+          <tr><td><code>onDropToTarget</code> 슬롯</td><td>씬당 최대 8개</td><td>씬 분리</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 조건 복잡도 제약: 유지 + 직렬 연결 UI 강화</span>
+        <b>결론:</b> 엔진의 조건 복잡도 제약(<b>AND/OR 최대 2개, 깊이 1단계</b>)을 플레이북에서도 <b>그대로 유지</b>한다. 한 Condition 노드는 <code>A</code>, <code>A AND B</code>, <code>A AND B AND C</code>처럼 <b>평평한(flat) 조건</b>까지만 허용하고, <code>(A AND B) OR (C AND D)</code> 같은 괄호 중첩은 불가하다. 엔진의 조건식 구조 자체가 <code>left/operator/right</code> 쌍을 <code>logic</code>(AND/OR)으로 잇는 <b>선형 체인</b>이라 “괄호 그룹”이라는 개념이 없다(V0.3.1 4.3 스키마).
+        <br><br><b>유지하는 이유(설계 의도):</b>
+        <ol style="margin:.4rem 0 .2rem 1.1rem;padding:0">
+          <li><b>비개발자가 이해 못 할 조건식 원천 차단.</b> 괄호 중첩을 허용하는 순간 작가 UI는 사실상 프로그래밍 에디터가 된다. <code>[변수]→[연산자]→[값]</code> 드롭다운 체인이라는 단순 UI를 유지하려면 조건식이 평평해야만 한다.</li>
+          <li><b>즉시 평가·타입 안전성 보장.</b> 깊이가 얕으면 엔진이 이벤트 발생 시점에 조건을 한 번에 평가할 수 있고, 변수 타입별 연산자 필터링도 단순하게 유지된다. 평가 비용과 예외 경로가 통제된다.</li>
+          <li><b>플레이북 = 교육 콘텐츠라 더 단순해야 한다.</b> 작가가 교사·기획자(비개발자)이므로, 웹툰보다 오히려 조건을 더 쉽게 다뤄야 한다. 완화가 아니라 유지가 플레이북의 사용자상과 맞는다.</li>
+        </ol>
+        <b>복잡한 조건이 필요할 때 — 우회법(직렬 연결):</b> 제약을 푸는 대신 <b>Condition 노드(작가에겐 “조건 카드”)를 여러 개 이어붙여</b> 같은 논리를 표현한다. 예를 들어 “점수 80 이상이면 A, 아니면 50 이상이면 B, 그 외 C”라는 3갈래는 <code>점수&gt;=80</code> 노드의 false 가지에서 다시 <code>점수&gt;=50</code> 노드로 이어받아 만든다(부록 A 엔딩 분기 예시 참고). 괄호 대신 <b>노드 사슬</b>로 중첩을 표현하는 것이다.
+        <br><br><b>그래서 강화할 것 — 직렬 연결 UI(상세는 7부):</b>
+        <ul style="margin:.4rem 0 0 1.1rem;padding:0">
+          <li><b>“조건 더하기” 버튼.</b> 한 조건 카드에서 연산자가 2개에 도달하면, 더 추가하려 할 때 “여기서 끊고 다음 조건 카드로 이어가기”를 자동 제안한다. 작가는 한계를 직접 외울 필요가 없다.</li>
+          <li><b>그렇다면(true)/아니면(false) 갈래 시각화.</b> 직렬로 이어지는 조건을 “만약 ~라면 → 아니면 ~라면” 흐름으로 위→아래 배치해, 중첩이 아니라 <b>순차적 질문</b>으로 읽히게 한다.</li>
+          <li><b>실시간 미리보기.</b> 조건 카드를 이어붙이는 즉시 “지금 이 조건은 이런 상황에서 통과합니다”를 문장으로 보여줘, 작가가 직렬 구조의 의미를 즉시 확인한다.</li>
+        </ul>
+        <span style="display:block;margin-top:.5rem;font-size:12px;color:var(--txt3,#888)">※ RC.0 실제 적용 여부는 엔진 라인(개발자 A)이 구현 시 최종 확인. 명세상 제약은 V0.3.1 9.1에 확정.</span>
+      </div>
+
+      <h3 id="tr-author"><span class="hn">4.6</span> 그래서 작가에게는 어떻게 보이나 <span class="anchor-pill">→ 상세는 7부</span></h3>
+      <p>작가는 <code>onStrokeSequence</code>, <code>holdProgress</code> 같은 기술 용어를 <strong>볼 일이 없다</strong>. 트리거는 “<strong>어떤 동작에 반응할까?</strong>”라는 그림 메뉴로 제시된다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td><code>onClick</code></td><td>“손가락으로 누르면”</td></tr>
+          <tr><td><code>onLongPress</code></td><td>“꾹 누르고 있으면”</td></tr>
+          <tr><td><code>onDragEnd</code> / <code>onSwipe</code></td><td>“밀거나 끌면”</td></tr>
+          <tr><td><code>onStrokeSequence</code></td><td>“순서대로 그리면”</td></tr>
+          <tr><td><code>onConnect</code></td><td>“선으로 이으면”</td></tr>
+          <tr><td>L0 판정값 (direction, scale...)</td><td>블록이 알아서 사용 (안 보임)</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">트리거 = “반응할 동작” 고르기</span>작가는 그림 카드로 “어떤 동작에 반응할지”만 고른다. 그 트리거가 만드는 L0 판정값, 조건 연결, 파라미터는 블록이 뒤에서 처리한다. <b>트리거 선택 UI와 동작은 7부(비개발자 저작)에서 상세히 다룬다.</b></div>
+      </div>
+    </section>
+
+    <!-- ============ 5부 ============ -->
+    <div class="part" id="nodes">
+      <div class="pn">PART 5</div>
+      <h2>노드 에디터</h2>
+      <div class="pd">노드의 종류와 흐름, 그리고 분기 끝점을 묶는 카드 설계. 출처: node_editor_V0.3.1 + RC.0 실측.</div>
+    </div>
+
+    <section>
+      <h3 id="nd-what"><span class="hn">5.1</span> 노드 에디터란</h3>
+      <p>노드 에디터는 <strong>“무슨 일이, 어떤 순서로, 어떤 조건에서 일어나는가”를 블록을 이어 짜는 화면</strong>이다. 4부의 트리거(신호)가 출발점이라면, 노드 에디터는 그 신호 이후의 <strong>판단과 실행</strong>을 조립하는 곳이다.</p>
+      <div class="note teal">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">기본 흐름 — 신호 → 판단 → 실행</span><b>트리거</b>(신호가 온다) → <b>조건</b>(상황을 따진다) → <b>상태/액션</b>(화면을 바꾸고 기록한다) → <b>이동</b>(다음 장면으로). 이 한 줄이 노드 에디터의 전부다.</div>
+      </div>
+      <p>이 흐름은 RC.0의 노드 시퀀스 에디터에 <strong>이미 구현되어 있다</strong>. 플레이북은 이것을 새로 만드는 게 아니라, 교육형 트리거와 비개발자용 카드 저작을 그 위에 얹는다.</p>
+
+      <h3 id="nd-types"><span class="hn">5.2</span> 노드 종류</h3>
+      <p>노드는 성격에 따라 나뉜다. V0.3.1 명세는 6종(Trigger·Condition·State·Action·Delay·Parallel)으로 정의했고, RC.0 실측에서는 Trigger·Condition·Action 3카테고리로 묶여 보이되 State·Parallel·Delay·GoToScene 등이 그 안에 실재한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:16%">노드</th><th style="width:34%">하는 일</th><th style="width:24%">대표 예시</th><th>현황</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Trigger</strong></td><td>신호 감지 (입력·시스템 이벤트)</td><td>onClick, onLongPress</td><td><span class="badge b-partial">6/16종</span></td></tr>
+          <tr><td><strong>Condition</strong></td><td>변수·판정값으로 분기</td><td>quiz_score &gt;= 80</td><td><span class="badge b-impl">구현됨</span></td></tr>
+          <tr><td><strong>State</strong></td><td>유닛의 애니메이션 상태 전환</td><td>animName, loop, trackIndex</td><td><span class="badge b-impl">구현됨</span></td></tr>
+          <tr><td><strong>Action</strong></td><td>일회성 실행 (변수·연출·이동)</td><td>SetVariable, PlaySound, GoToScene</td><td><span class="badge b-impl">구현됨</span></td></tr>
+          <tr><td><strong>Delay</strong></td><td>지정 시간 대기</td><td>Delay(2000ms)</td><td><span class="badge b-impl">구현됨</span></td></tr>
+          <tr><td><strong>Parallel</strong></td><td>여러 분기를 동시 실행</td><td>애니 + 소리 + 점수 동시</td><td><span class="badge b-impl">구현됨</span></td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">State와 Action의 차이 — 헷갈리기 쉬움</span><b>State</b>는 “지속되는 상태”다 — 캐릭터가 “걷기” 애니메이션에 <b>들어가 머문다</b>(3부 L1). <b>Action</b>은 “한 번 일어나고 끝나는 일”이다 — 소리 재생, 변수 +10, 장면 이동. 같은 “실행”이지만 State는 머무름, Action은 순간이다.</div>
+      </div>
+
+      <h3 id="nd-branch"><span class="hn">5.3</span> 분기와 흐름</h3>
+      <p>이야기가 갈라지는 지점은 두 층위에서 일어난다.</p>
+      <ul class="clean">
+        <li><strong>테이크 내 분기</strong> — 한 장면 안에서 Condition으로 갈라짐 (정답이면 칭찬, 오답이면 힌트). 같은 테이크에 머문다.</li>
+        <li><strong>테이크 간 전환</strong> — <code>GoToScene</code>으로 다른 테이크로 이동. 점수에 따라 심화/일반/복습 경로로 라우팅 (3부 시나리오 참조).</li>
+      </ul>
+      <p>RC.0에는 에피소드 단위의 <strong>Take 분기 그래프</strong>가 이미 구현되어 있어, 테이크들이 트리 형태로 갈라지고 합쳐지는 구조를 시각적으로 짤 수 있다. <span class="badge b-impl">구현됨</span></p>
+      <div class="decided">
+        <span class="dt">✓ 확정 — Parallel 평가 시점 & GoToScene 규칙</span>
+        <b>규칙 1 — 조건 평가는 “각 브랜치 실행 시점”.</b> Parallel 안 각 브랜치에 조건이 걸려 있으면, 그 조건은 Parallel <b>진입 시점이 아니라 해당 브랜치가 실제로 실행되기 직전</b>에 평가한다. 한 브랜치가 변수를 바꾸는 사이 다른 브랜치가 그 변수를 검사하더라도, 각자 자기 실행 순간의 최신 값으로 판정해 동작이 예측 가능해진다.
+        <br><br><b>규칙 2 — <code>GoToScene</code>은 단독 또는 마지막 브랜치에만.</b> 씬 이동은 실행 즉시 현재 씬을 종료시키므로, Parallel 한 브랜치에 <code>GoToScene</code>이 있으면 <b>나머지 브랜치가 중간에 잘려나간다.</b> 따라서 <code>GoToScene</code>은 ① Parallel 밖으로 분리해 단독 실행하거나 ② 부득이 Parallel 안에 둘 경우 <b>모든 다른 브랜치가 끝난 뒤 실행되는 마지막 브랜치</b>에만 배치한다. 에디터는 그 외 위치의 <code>GoToScene</code>을 경고 처리한다.
+        <br><br><span style="font-size:12px;color:var(--txt3,#888)">※ 설계 규칙은 본 기획서에서 확정. 실제 평가 시점이 규칙 1대로 구현돼 있는지만 엔진 라인(개발자 A)이 확인한다.</span>
+      </div>
+
+      <h3 id="nd-card"><span class="hn">5.4</span> 상태와 카드 설계 <span class="anchor-pill">핵심</span></h3>
+      <p>분기를 타고 가다 <strong>마지막에 도달하는 끝점은 결국 어떤 “상태”</strong>다 — 캐릭터가 이 동작을 하고, 화면이 이렇게 되고, 점수가 기록된 상태. 그런데 이 끝점을 매번 원시 노드로 새로 짜는 것은 비개발자에게 불가능하다. 그래서 끝점을 <strong>“카드”로 묶어 재사용</strong>하는 저작 레이어가 필요하다.</p>
+
+      <h4>먼저 — “상태”에 섞인 두 가지</h4>
+      <p>“상태”라는 한 단어에 성격이 다른 둘이 섞여 있다. 이걸 나누는 게 설계의 출발점이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:18%">구분</th><th style="width:30%">유닛 상태 (A)</th><th>진행 상태 (B)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>무엇</strong></td><td>캐릭터가 지금 무슨 동작 중인가</td><td>이야기가 지금 어느 국면인가</td></tr>
+          <tr><td><strong>예</strong></td><td>걷기 → 멈춤 → 웃기</td><td>출제 → 정답 → 보상</td></tr>
+          <tr><td><strong>사는 곳</strong></td><td>Spine 런타임 (L1)</td><td>분기 그래프 + 변수 (L2·L3)</td></tr>
+          <tr><td><strong>주인</strong></td><td>엔진 자동 추적</td><td>작가가 설계</td></tr>
+          <tr><td><strong>제어</strong></td><td>State 노드로 “재생해”</td><td>분기·조건으로 흐름 결정</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">새 엔진은 필요 없다</span>두 상태 모두 <b>이미 시스템에 있다</b> — 유닛 상태는 L1(State 노드), 진행 상태는 분기 그래프 + 변수. 발명할 게 아니라 이름을 안 붙였을 뿐이다. <b>진짜 빠진 것은 “분기 끝점을 묶어 재사용하는 카드”</b>라는 저작 레이어다.</div>
+      </div>
+
+      <h4>카드 3종 — 조건 / 결과 / 이동</h4>
+      <p>작가는 분기 끝에 세 종류의 카드를 순서대로 놓는다. 이 셋은 노드 흐름과 1:1로 대응하면서, 작가에겐 “만약 ~면, 이렇게 되고, 다음으로”라는 한 문장으로 읽힌다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:16%">카드</th><th style="width:24%">작가에게 묻는 것</th><th style="width:30%">대응 노드</th><th>없으면</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① 조건 카드</strong></td><td>“언제 실행할까?”</td><td>Condition</td><td>항상 실행</td></tr>
+          <tr><td><strong>② 결과 카드</strong></td><td>“무엇이 일어날까?”</td><td>State + Action 묶음</td><td>(핵심, 보통 필수)</td></tr>
+          <tr><td><strong>③ 이동 카드</strong></td><td>“다음은 어디로?”</td><td>GoToScene</td><td>이 장면에 머무름</td></tr>
+        </tbody>
+      </table>
+
+      <p>복잡한 5가지 성격(유닛 상태·흐름 제어·변수 변경·연출·조건)을 작가가 감당할 수 있도록, 이 3종 카드로 묶는다. 작가는 분기 끝에 카드를 순서대로 놓기만 하면 된다 — 카드 안의 노드는 시스템이 자동 생성한다.</p>
+
+      <svg width="100%" viewBox="0 0 680 400" role="img" style="margin:1rem 0">
+        <title>조건 카드 · 결과 카드 · 이동 카드 3종 구조</title>
+        <desc>분기 끝에서 조건 카드로 거르고 결과 카드로 화면을 바꾸고 이동 카드로 다음으로 넘긴다</desc>
+        <defs><marker id="arC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <text x="340" y="22" fill="#E4E7F2" font-size="14" font-weight="600" text-anchor="middle" font-family="-apple-system,sans-serif">작가가 분기 끝에 순서대로 놓는 3종 카드</text>
+
+        <!-- 조건 카드 -->
+        <g><rect x="20" y="40" width="200" height="330" rx="14" fill="rgba(169,157,228,.08)" stroke="#A99DE4" stroke-width="0.5"/>
+        <text x="40" y="68" fill="#A99DE4" font-size="14" font-weight="600" font-family="-apple-system,sans-serif">① 조건 카드 (선택)</text>
+        <text x="40" y="90" fill="#9aa3c4" font-size="12.5" font-family="-apple-system,sans-serif">“언제 실행할까?”</text>
+        <g><rect x="38" y="104" width="164" height="30" rx="6" fill="rgba(169,157,228,.1)" stroke="#A99DE4" stroke-width="0.5"/><text x="50" y="119" fill="#9aa3c4" font-size="11.5" dominant-baseline="central" font-family="-apple-system,sans-serif">점수가 80 이상이면</text></g>
+        <g><rect x="38" y="140" width="164" height="30" rx="6" fill="rgba(169,157,228,.1)" stroke="#A99DE4" stroke-width="0.5"/><text x="50" y="155" fill="#9aa3c4" font-size="11.5" dominant-baseline="central" font-family="-apple-system,sans-serif">처음 방문이면</text></g>
+        <text x="40" y="206" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">성격: Condition</text>
+        <text x="40" y="228" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">다루는 것: 변수 검사</text>
+        <text x="40" y="250" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">없어도 됨 (항상 실행)</text>
+        <text x="40" y="300" fill="#A99DE4" font-size="11.5" font-family="-apple-system,sans-serif">“이 카드를 통과해야</text>
+        <text x="40" y="320" fill="#A99DE4" font-size="11.5" font-family="-apple-system,sans-serif">아래가 실행된다”</text></g>
+        <line x1="220" y1="200" x2="240" y2="200" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arC)"/>
+
+        <!-- 결과 카드 -->
+        <g><rect x="244" y="40" width="200" height="330" rx="14" fill="rgba(93,202,165,.08)" stroke="#5DCAA5" stroke-width="0.5"/>
+        <text x="264" y="68" fill="#5DCAA5" font-size="14" font-weight="600" font-family="-apple-system,sans-serif">② 결과 카드 (핵심)</text>
+        <text x="264" y="90" fill="#9aa3c4" font-size="12.5" font-family="-apple-system,sans-serif">“무엇이 일어날까?”</text>
+        <g><rect x="262" y="104" width="164" height="26" rx="6" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/><text x="274" y="117" fill="#9aa3c4" font-size="11" dominant-baseline="central" font-family="-apple-system,sans-serif">🎬 유닛 애니 재생</text></g>
+        <g><rect x="262" y="134" width="164" height="26" rx="6" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/><text x="274" y="147" fill="#9aa3c4" font-size="11" dominant-baseline="central" font-family="-apple-system,sans-serif">🎭 스파인 N번 트랙</text></g>
+        <g><rect x="262" y="164" width="164" height="26" rx="6" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/><text x="274" y="177" fill="#9aa3c4" font-size="11" dominant-baseline="central" font-family="-apple-system,sans-serif">✨ 파티클·효과음</text></g>
+        <g><rect x="262" y="194" width="164" height="26" rx="6" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/><text x="274" y="207" fill="#9aa3c4" font-size="11" dominant-baseline="central" font-family="-apple-system,sans-serif">⭐ 점수·아이템 기록</text></g>
+        <g><rect x="262" y="224" width="164" height="26" rx="6" fill="rgba(93,202,165,.1)" stroke="#5DCAA5" stroke-width="0.5"/><text x="274" y="237" fill="#9aa3c4" font-size="11" dominant-baseline="central" font-family="-apple-system,sans-serif">💬 UI 팝업</text></g>
+        <text x="264" y="292" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">성격: State + Action 묶음</text>
+        <text x="264" y="314" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">여러 동작 한 카드로</text>
+        <text x="264" y="338" fill="#5DCAA5" font-size="11.5" font-family="-apple-system,sans-serif">재사용 · 펼치기 가능</text></g>
+        <line x1="444" y1="200" x2="464" y2="200" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arC)"/>
+
+        <!-- 이동 카드 -->
+        <g><rect x="468" y="40" width="192" height="330" rx="14" fill="rgba(93,169,233,.08)" stroke="#5DA9E9" stroke-width="0.5"/>
+        <text x="488" y="68" fill="#5DA9E9" font-size="14" font-weight="600" font-family="-apple-system,sans-serif">③ 이동 카드 (선택)</text>
+        <text x="488" y="90" fill="#9aa3c4" font-size="12.5" font-family="-apple-system,sans-serif">“다음은 어디로?”</text>
+        <g><rect x="486" y="104" width="156" height="30" rx="6" fill="rgba(93,169,233,.1)" stroke="#5DA9E9" stroke-width="0.5"/><text x="498" y="119" fill="#9aa3c4" font-size="11.5" dominant-baseline="central" font-family="-apple-system,sans-serif">take_06으로</text></g>
+        <g><rect x="486" y="140" width="156" height="30" rx="6" fill="rgba(93,169,233,.1)" stroke="#5DA9E9" stroke-width="0.5"/><text x="498" y="155" fill="#9aa3c4" font-size="11.5" dominant-baseline="central" font-family="-apple-system,sans-serif">다시 시도</text></g>
+        <g><rect x="486" y="176" width="156" height="30" rx="6" fill="rgba(93,169,233,.1)" stroke="#5DA9E9" stroke-width="0.5"/><text x="498" y="191" fill="#9aa3c4" font-size="11.5" dominant-baseline="central" font-family="-apple-system,sans-serif">이야기 끝내기</text></g>
+        <text x="488" y="252" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">성격: 흐름 제어</text>
+        <text x="488" y="274" fill="#6b7299" font-size="11.5" font-family="-apple-system,sans-serif">다루는 것: GoToScene</text>
+        <text x="488" y="300" fill="#5DA9E9" font-size="11.5" font-family="-apple-system,sans-serif">없으면 이 장면에</text>
+        <text x="488" y="320" fill="#5DA9E9" font-size="11.5" font-family="-apple-system,sans-serif">머무름</text></g>
+      </svg>
+
+      <h4>각 카드 자세히</h4>
+      <p><strong>① 조건 카드 — “언제 실행할까?”</strong><br>
+      이 카드는 <strong>문지기</strong>다. 아래 결과·이동 카드가 실행되기 전에 “지금 이 상황이 맞나?”를 검사한다. 예를 들어 “점수가 80 이상이면”을 통과해야 그 아래 칭찬 연출이 나간다. 변수(L2·L3)나 트리거 판정값(L0)을 검사하며, 개발자의 <code>Condition</code> 노드에 대응한다. <strong>선택 사항</strong>이라 조건 카드가 없으면 항상 실행된다. 단, 4부에서 본 “조건 복잡도 제약(AND/OR 최대 2개, 깊이 1단계)”이 여기에 적용되므로, 복잡한 조건은 카드를 직렬로 여러 개 놓아야 한다.</p>
+      <p><strong>② 결과 카드 — “무엇이 일어날까?” (핵심)</strong><br>
+      세 카드 중 <strong>가장 중요하고 가장 복잡한</strong> 카드다. “이 분기의 끝에서 화면이 이렇게 된다”를 담는다 — 캐릭터가 웃고, 별이 반짝이고, 점수가 오르고, 팝업이 뜨는 것을 <strong>한 카드에 여러 항목으로</strong> 쌓는다. 개발자 관점에선 <code>State</code>(유닛 상태 전환)와 <code>Action</code>(연출·기록)이 묶인 것이다. 한 번 만든 결과 카드(예: “정답! 축하”)는 <strong>다른 분기에서도 재사용</strong>할 수 있고, 펼쳐서 안의 원시 노드를 직접 손볼 수도 있다(7부 펼쳐보기). 이 카드의 2층 구조는 아래에서 자세히 다룬다.</p>
+      <p><strong>③ 이동 카드 — “다음은 어디로?”</strong><br>
+      결과를 보여준 뒤 <strong>다음 장면으로 넘기는</strong> 카드다. “take_06으로”, “다시 시도”, “이야기 끝내기” 같은 선택을 담으며, 개발자의 <code>GoToScene</code>에 대응한다. <strong>선택 사항</strong>이라 이동 카드가 없으면 그 장면에 그대로 머문다 — 예를 들어 탐색형 인터랙션은 이동 없이 같은 화면에서 계속 반응만 하면 된다.</p>
+
+      <div class="flow">
+<span class="cm">분기 끝에 놓인 세 카드 =</span><br>
+<span class="l2">①조건</span> 점수 80 이상이면 <span class="ar">→</span> <span class="l3">②결과</span> 신데렐라 웃기 + 별 파티클 + 점수 +10 <span class="ar">→</span> <span class="l0">③이동</span> 다음 장면<br>
+<span class="cm">(개발자 노드: Condition → State+Action → GoToScene 과 1:1 대응)</span>
+      </div>
+
+      <h4>결과 카드는 2층 구조</h4>
+      <p>결과 카드(②)가 가장 복잡하다. 안에 들어가는 항목이 또 여러 종류라, 작가가 <strong>“+추가”로 원하는 동작을 쌓는다</strong>. 각 항목은 뒤에서 해당 노드로 자동 생성된다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:26%">결과 카드 안의 항목</th><th style="width:36%">작가에게 보이는 것</th><th>뒤에서 생성</th></tr></thead>
+        <tbody>
+          <tr><td><strong>유닛 애니</strong></td><td>“누가 어떤 동작을 할지”</td><td>State (animName)</td></tr>
+          <tr><td><strong>스파인 N번 트랙</strong></td><td>“캐릭터의 몇 번째 동작”</td><td>State (trackIndex)</td></tr>
+          <tr><td><strong>연출 — 효과음</strong></td><td>“소리 넣기”</td><td>Action (PlaySound)</td></tr>
+          <tr><td><strong>연출 — 파티클</strong></td><td>“반짝임·폭죽”</td><td>Action (PlayParticle)</td></tr>
+          <tr><td><strong>기록 — 점수/변수</strong></td><td>“점수·상태 변화”</td><td>Action (SetVariable/IncrementVariable)</td></tr>
+          <tr><td><strong>UI 표시</strong></td><td>“팝업·힌트·레이블 띄우기/숨기기”</td><td>Action (ShowUI/HideUI)</td></tr>
+          <tr><td><strong>대기(딜레이)</strong></td><td>“잠깐 멈췄다가”</td><td>Delay</td></tr>
+          <tr><td colspan="3" style="color:var(--txt3)">※ 씬 이동(다른 테이크 호출)은 결과 카드가 아니라 <strong>이동 카드(③)</strong> 전담 — GoToScene은 결과 묶음에 섞지 않는다(5.3 규칙).</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">2층 구조의 이유</span>바깥은 3종(조건/결과/이동)으로 단순하게, 결과 카드 안은 4종 항목으로 풍부하게. 이 2층 구조가 <b>“다양한 것을 담으면서도 작가가 안 헷갈리게”</b> 만드는 핵심이다. 한 번 만든 결과 카드(“정답! 축하”)는 다른 분기에서도 재사용하고, 펼쳐서 안의 노드를 직접 손볼 수도 있다(7부 펼쳐보기).</div>
+      </div>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 카드 설계 세부 (3종 카드 + 결과 카드 2층 구조)</span>
+        3종 카드(조건/결과/이동) + 결과 카드 2층 구조의 뼈대를 확정하고, 미확정이던 세부 3가지를 아래와 같이 결정한다.
+        <br><br><b>① 결과 카드 안 항목의 실행 순서 = 기본 “동시(Parallel)”.</b> 작가가 쌓은 항목(유닛 애니·연출·기록 등)은 기본적으로 한꺼번에 발동한다(웃으면서 별이 반짝이고 점수가 오르는 게 동시). 카드 안 <b>위→아래 표시 순서는 실행 순서가 아니라 시각 레이어 우선순위</b>(겹칠 때 위에 있을수록 앞에 보임)다. 시간차가 필요하면 <b>“대기(딜레이)” 항목</b>을 끼워 순차를 만든다. 5.3에서 확정한 Parallel 평가 규칙과 일관된다.
+        <br><br><b>② 카드 재사용 = “복제 후 독립”이 기본 + “공유 카드” 토글.</b> 결과 카드를 다른 분기에 끌어다 놓으면 그 순간 <b>내용이 복사된 독립 인스턴스</b>가 된다(한쪽을 고쳐도 다른 쪽은 안 바뀜 → 작가가 예측 가능). “모든 정답에서 똑같은 축하”처럼 의도적 공유는 <b>“공유 카드” 토글</b>로 지정하면 링크가 유지돼 한 번 고치면 전부 반영된다. 변수 항목은 카드 UI에서 <b>“이 분기 변수” vs “전역 변수”를 구분 표시</b>하고, 맥락 의존형 변수는 복제 시 “이 변수를 이 분기 것으로 바꿀까요?”를 물어 오염을 막는다(상세 7부 펼쳐보기).
+        <br><br><b>③ 결과 카드 “+추가” 항목 = 8종으로 확정.</b> 아래 표가 결과 카드 안에 쌓을 수 있는 전체 항목이다. <b>씬 이동(GoToScene)은 결과 카드에서 제외하고 이동 카드(③) 전담</b>으로 둔다 — 씬 전환을 결과 묶음에 섞지 않아야 안전하다(5.3 규칙과 일관). “다른 테이크 호출”도 이동 카드로 처리한다.
+      </div>
+
+      <h3 id="nd-preview"><span class="hn">5.5</span> 트리거 미리보기 패널</h3>
+      <p>4부에서 정리한 트리거 범위·임계치(4.3)를 작가가 <strong>보고 만지며 고르는</strong> 패널이다. 샘플 에디터(node_editor_V0.3.1)에서 동작 미리보기로 변수 범위·임계치를 직접 확인할 수 있었던 경험을 계승한다.</p>
+      <p>작가가 트리거를 선택하면, 그 트리거의 임계치가 슬라이더로 나오고 <strong>슬라이더를 만지면 미리보기가 실시간 반응</strong>한다 — onLongPress면 게이지 차오르는 속도, onPinch면 확대 배율, onSwipe면 속도 화살표. 트리거 종류마다 시각화 컴포넌트가 다르다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">트리거</th><th>미리보기 시각화 컴포넌트</th></tr></thead>
+        <tbody>
+          <tr><td><code>onLongPress</code></td><td>차오르는 게이지 바</td></tr>
+          <tr><td><code>onSwipe</code> / <code>onDragEnd</code></td><td>방향·속도 화살표</td></tr>
+          <tr><td><code>onPinch</code></td><td>확대/축소 배율 슬라이더</td></tr>
+          <tr><td><code>onRotateDrag</code> / <code>onOrbitDrag</code></td><td>회전·공전 다이얼</td></tr>
+          <tr><td><code>onStrokeSequence</code></td><td>획순 애니메이션 캔버스</td></tr>
+          <tr><td><code>onConnect</code> / <code>onDropToTarget</code></td><td>연결선·슬롯 정오답 표시</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">왜 중요한가</span>트리거는 눈에 안 보이는 개념이라 글로는 판단이 안 된다. 보고 만져봐야 작가가 제대로 고른다. 이 패널이 “이름만 보고 고르다 어긋나는” 문제를 막는다. <b>작가용 패널 UI/UX 상세와 onStrokeSequence 획 저작은 7부에서 다룬다.</b></div>
+      </div>
+
+      <h3 id="nd-author"><span class="hn">5.6</span> 그래서 작가에게는 어떻게 보이나 <span class="anchor-pill">→ 상세는 7부</span></h3>
+      <p>작가는 노드·State·Action 같은 말을 보지 않는다. <strong>카드를 끌어다 분기 끝에 놓는 것</strong>이 전부다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td>Condition 노드</td><td>① 조건 카드 “언제 실행할까”</td></tr>
+          <tr><td>State + Action 묶음</td><td>② 결과 카드 “이렇게 되기”</td></tr>
+          <tr><td>GoToScene</td><td>③ 이동 카드 “다음은 어디로”</td></tr>
+          <tr><td>Parallel (동시 실행)</td><td>결과 카드에 여러 항목 = 자동으로 동시 처리</td></tr>
+          <tr><td>원시 노드 캔버스</td><td>펼쳐보기 (고급 모드, 7부)</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">카드 = 노드를 작가 언어로 묶은 것</span>작가는 “만약 ~면, 이렇게 되고, 다음으로”라는 문장을 카드로 조립한다. 그 뒤에서 시스템이 Condition·State·Action·GoToScene 노드로 번역한다. <b>카드 저작 UI/UX와 펼쳐보기는 7부(비개발자 저작)에서 상세히 다룬다.</b></div>
+      </div>
+    </section>
+
+    <!-- ============ 6부 ============ -->
+    <div class="part" id="interaction">
+      <div class="pn">PART 6</div>
+      <h2>인터랙션 &amp; 퀴즈</h2>
+      <div class="pd">교육 인터랙션의 6갈래와, 퀴즈 8종이 엔진 3개로 수렴하는 구조.</div>
+    </div>
+
+    <section>
+      <h3 id="in-six"><span class="hn">6.1</span> 인터랙션 6갈래 — 퀴즈는 부분집합</h3>
+      <p>플레이북의 교육 인터랙션은 <strong>퀴즈만이 아니다</strong>. 본질은 <strong>“트리거 → 반응”이라는 범용 인터랙티브</strong>이고, <strong>직접 해보는 것 자체가 교육</strong>이다. 정답을 묻는 퀴즈는 그중 한 갈래일 뿐 — 어린왕자처럼 정답 없이 탐색·체험하는 콘텐츠가 오히려 더 본질적이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:18%">갈래</th><th style="width:36%">무엇을 하나</th><th>예시</th></tr></thead>
+        <tbody>
+          <tr><td><strong>탐색형</strong></td><td>눌러보면 뭔가 반응 — 정답 없음, 발견의 재미</td><td>호박을 탭하면 마차로 변신</td></tr>
+          <tr><td><strong>조작형</strong></td><td>드래그로 움직이고 결과를 관찰</td><td>별자리 잇기, 행성 공전</td></tr>
+          <tr><td><strong>실험형</strong></td><td>입력을 바꾸면 결과가 달라짐 — 인과 체득</td><td>물을 부으면 꽃이 자람</td></tr>
+          <tr><td><strong>연출 트리거형</strong></td><td>특정 행동이 다음 장면/애니를 부름</td><td>어린왕자: 여우 길들이기 반복</td></tr>
+          <tr><td><strong>서사 분기형</strong></td><td>선택이 이야기 흐름을 가름</td><td>SelectBranch (RC.0 기존 기능)</td></tr>
+          <tr><td><strong>퀴즈형</strong> <span class="badge b-spec">부분집합</span></td><td>정답을 묻고 채점</td><td>6.2의 8종</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">엔진 관점 — 여섯 갈래가 같은 골격</span>여섯 갈래 모두 같은 <b>트리거 → 반응</b> 골격을 쓴다. 차이는 “반응이 무엇이냐”뿐 — 탐색은 애니 재생, 조작은 속성 변경, 퀴즈는 정답 비교. 범용 엔진 하나로 전부 커버되고, <b>콘텐츠가 갈래를 정한다</b>. 그래서 “퀴즈 엔진”이 아니라 “인터랙션 엔진”을 만드는 것이다.</div>
+      </div>
+
+      <h3 id="in-quiz"><span class="hn">6.2</span> 퀴즈 8종 — 그러나 엔진은 3개</h3>
+      <p>퀴즈형 안에서도 “무엇으로 답하고 어떻게 채점하는가”라는 메커니즘으로 나눠야 재사용 가능한 부품이 된다. 겉으로는 8종이지만, <strong>밑바닥 엔진은 3개</strong>이고 나머지는 변형이다. 이것이 공수 산정의 핵심이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">퀴즈</th><th style="width:28%">동작</th><th style="width:20%">채점</th><th>밑바닥 엔진</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① 탭 선택 (객관식)</strong></td><td>그림 2~4개 중 탭</td><td><span class="badge b-impl">자동 (ID)</span></td><td>A · 탭 선택</td></tr>
+          <tr><td><strong>② 그림 찾기</strong></td><td>장면에서 사물 탭</td><td><span class="badge b-impl">자동 (영역)</span></td><td>A · 탭 선택</td></tr>
+          <tr><td><strong>③ 소리 듣고 고르기</strong></td><td>소리 재생 후 탭</td><td><span class="badge b-impl">자동 (ID)</span></td><td>A · 탭 선택</td></tr>
+          <tr><td><strong>④ 예측 고르기</strong></td><td>결말 전 예측 → 대비</td><td><span class="badge b-partial">지연 비교</span></td><td>A · 탭 선택 (+저장)</td></tr>
+          <tr><td><strong>⑤ 순서 맞추기</strong></td><td>카드를 시간순 배치</td><td><span class="badge b-impl">자동 (배열)</span></td><td>B · 드래그</td></tr>
+          <tr><td><strong>⑥ 짝 맞추기 (드롭)</strong></td><td>대상을 목표에 놓기</td><td><span class="badge b-impl">자동 (드롭)</span></td><td>B · 드래그</td></tr>
+          <tr><td><strong>⑦ 선 잇기</strong></td><td>두 그림을 선 연결</td><td><span class="badge b-impl">자동 (연결쌍)</span></td><td>B · 드래그 (onConnect)</td></tr>
+          <tr><td><strong>⑧ 말하기 / 그리기</strong></td><td>녹음 또는 자유 그리기</td><td><span class="badge b-todo">채점 없음</span></td><td>C · 자유 입력</td></tr>
+        </tbody>
+      </table>
+
+      <h4>밑바닥 엔진 3개</h4>
+      <div class="grid g3">
+        <div class="card"><div class="kt" style="color:var(--blue)">엔진 A · 탭 선택</div><div class="kv">①②③④ (4종). 선택지를 보여주고 → 탭 → ID 비교. <b>가장 먼저, 가장 자주 쓰임.</b> 약 2~2.5주.</div></div>
+        <div class="card"><div class="kt" style="color:var(--teal)">엔진 B · 드래그</div><div class="kv">⑤⑥⑦ (3종). 끌어서 배치/연결 → 위치·쌍 비교. onConnect 포함. 약 2~3주.</div></div>
+        <div class="card"><div class="kt" style="color:var(--amber)">엔진 C · 자유 입력</div><div class="kv">⑧ (1종). 녹음·그리기 — 채점이 아니라 표현·회상용. 약 1~1.5주.</div></div>
+      </div>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">공수의 핵심</span>8종을 각각 만들면 8배 일이지만, 엔진 3개 + 변형으로 보면 약 <b>6~7주</b>(공통 1주 포함)로 수렴한다. 4부의 트리거(onClick·onDragEnd·onDropToTarget·onConnect)와 직접 연결된다 — 퀴즈 엔진은 트리거 위에 “채점”을 얹은 것이다.</div>
+      </div>
+      <div class="decided">
+        <span class="dt">✓ 확정 — ④ 예측 고르기: “예측 카드 + 되짚기 카드” 짝 구조</span>
+        <b>성격:</b> 예측 고르기는 새 엔진이 아니라 <b>탭 선택(엔진 A)의 시간 지연 변형</b>이다. 예측 선택(onClick) → 예측값을 L2/L3 변수에 보존(3부 L0→L2/L3 복사) → 결말까지 진행 → 결말 시점에 Condition으로 비교. L2/L3 “필수 채택”(3.1) 확정이 여기서 직접 쓰인다. 유일한 미설계였던 “언제 비교 시점을 잡을지”의 저작 UX를 아래로 확정한다.
+        <br><br><b>저작 UX — 두 카드를 짝으로:</b>
+        <ul style="margin:.4rem 0 0 1.1rem;padding:0">
+          <li><b>예측 카드</b> — 예측받는 시점(테이크)에 놓는다. 작가는 선택지와 함께 <b>“예측 저장 변수”</b>를 지정한다(예: <code>predict_seed</code>). 유저가 고른 값이 이 변수에 보존된다.</li>
+          <li><b>되짚기 카드</b> — 결말 시점(테이크)에 놓는다. 작가는 드롭다운으로 <b>“어느 예측을 비교할지”</b>(앞서 지정한 변수)를 고른다. 내부는 5.4 결과 카드 구조를 그대로 재사용 — <b>조건 비교 + 결과 연출</b>(맞췄을 때 “예측 성공!”, 빗나갔을 때 “이렇게 됐네” 되짚기)이다.</li>
+          <li><b>점선 시각 연결</b> — 에디터가 예측 카드와 되짚기 카드를 점선으로 이어, 두 테이크가 멀리 떨어져 있어도 한 쌍임을 보여준다. 작가가 시점이 벌어진 구조에서 헷갈리지 않게 한다.</li>
+        </ul>
+        <span style="display:block;margin-top:.5rem;font-size:12px;color:var(--txt3,#888)">※ Predict-Verify-Reflect 학습 루프의 “검증·회고” 단계를 구현하는 장치. 기술 구현은 기존 부품(탭 선택+변수 저장+조건 비교) 조합으로 완결되며 핵심 난제가 아니다.</span>
+      </div>
+
+      <h3 id="in-voice"><span class="hn">6.3</span> 음성-텍스트 동기화 — 가라오케 리딩 <span class="anchor-pill">읽기 학습 핵심</span></h3>
+      <p>아동 교육 콘텐츠의 핵심 학습 장치다. 보이스가 읽는 속도에 맞춰 <b>지금 읽는 단어를 색으로 강조</b>해, 막 글자를 배우는 아이가 "지금 이 단어"에 집중하며 따라 읽게 한다(가라오케 방식). 음성 소스는 <b>TTS가 아니라 성우 녹음 또는 AI 성우</b>(완성된 음성 파일)를 쓴다.</p>
+
+      <div class="note amber"><div class="ic">!</div><div class="nb">
+        <span class="nt">핵심 과제 — 음성↔단어 매핑</span>완성된 음성 파일은 "어느 단어가 몇 초에 나오는지" 정보를 갖고 있지 않다. TTS라면 합성 시 단어 타임스탬프가 따라오지만, <b>녹음·AI 성우는 음성만 있으므로</b> 단어 시점을 따로 알아내야 한다. 이 매핑이 가라오케의 전부다.
+      </div></div>
+
+      <h4>강제 정렬(Forced Alignment)을 표준으로</h4>
+      <p>음성 파일과 텍스트를 함께 넣으면, 정렬 엔진이 <b>각 단어가 몇 초에 나오는지 자동 추출</b>한다. 작가는 텍스트만 제공하면 되고 단어 시점을 직접 찍지 않는다(작가 비용 ≈ 0). 이는 획순 저작(4.3·7.6)에서 "자동 생성 → 틀린 것만 검수"로 정한 철학과 동일하다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">입력 경로</th><th style="width:40%">처리</th><th>작가 비용</th></tr></thead>
+        <tbody>
+          <tr><td><b>음성 + 텍스트 → 강제 정렬</b> (V1 표준)</td><td>엔진이 단어별 시작·끝 시각 자동 생성</td><td>거의 0 (검수만)</td></tr>
+          <tr><td>자동 결과 → 작가 보정 (옵션)</td><td>어긋난 단어·구간만 끌어서 시점 조정</td><td>낮음</td></tr>
+          <tr><td>구 단위 수동 마킹 (폴백)</td><td>정렬 불가 음성에서 작가가 구 경계만 찍음</td><td>중간</td></tr>
+        </tbody>
+      </table>
+
+      <h4>왜 보정이 필수인가</h4>
+      <p>강제 정렬은 자동으로 대부분(약 90%)을 맞추지만 100%는 아니다. 특히 <b>한국어 조사·띄어쓰기 모호성</b>, AI 성우의 감정 연기로 인한 늘임·쉼, 배경음 혼입, 숫자·외래어·고유명사에서 단어 경계가 어긋난다. 어른은 0.2초 밀림을 넘기지만, <b>글자를 배우는 아이는 "지금 이 단어"가 정확히 맞아야</b> 학습이 되고 어긋난 하이라이트는 오히려 혼란을 준다. 그래서 자동 정렬과 작가 보정은 한 세트다.</p>
+
+      <h4>데이터 구조 — 방법 무관 단일 포맷</h4>
+      <p>강제 정렬이든 수동 마킹이든 AI 성우든, 결과물은 <b>단어 타이밍 배열 하나</b>로 통일된다. 엔진은 이 배열만 받아 가라오케를 구동하므로, 매핑을 만드는 방법이 무엇이든 재생부는 동일하다(획순을 어떤 방법으로 만들든 시퀀스 JSON으로 통일한 것과 같은 패턴).</p>
+      <div class="codeg"><code>[{ "word": "옛날", "startMs": 0,    "endMs": 520 },
+ { "word": "옛적에", "startMs": 520,  "endMs": 1180 },
+ { "word": "신데렐라가", "startMs": 1180, "endMs": 2040 }, ... ]</code></div>
+
+      <h4>표시 모드</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">모드</th><th style="width:40%">동작</th><th>용도</th></tr></thead>
+        <tbody>
+          <tr><td><b>가라오케 (기본)</b></td><td>문장 전체를 흐리게 먼저 보여주고, 읽는 단어만 진하게/색 변경</td><td>전체 문장 구조를 보며 따라 읽기 — 읽기 학습에 최적</td></tr>
+          <tr><td>타이핑 (옵션)</td><td>음성 속도에 맞춰 단어가 하나씩 나타남</td><td>"지금 여기"가 가장 명확 — 아주 어린 단계</td></tr>
+          <tr><td>문장 강조 (옵션)</td><td>단어가 아니라 문장/구 단위로 강조 이동</td><td>긴 텍스트·연령 높은 단계</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><div class="ic">✓</div><div class="nb">
+        <span class="nt">기본은 가라오케</span>디자이너 요청의 핵심이자 읽기 학습 효과가 가장 큰 방식. 나머지는 콘텐츠·연령에 따라 옵션으로 전환한다. 보이스 속도가 곧 강조 속도이므로 "속도를 맞춘다"는 요구가 자동으로 충족된다.
+      </div></div>
+
+      <div class="note"><div class="ic">✓</div><div class="nb">
+        <span class="nt">✓ 확정 — 강제 정렬 엔진: WhisperX PoC → MFA 품질 표준 (2단계)</span>
+        한국어 아동 교육 가라오케의 <b>품질 표준 엔진은 MFA(Montreal Forced Aligner)</b>로 한다 — 한국어 공식 모델·사전 보유, 단어 경계 정확도 최상(평균 오차 15ms↓), "텍스트 주어진 정렬"이 본업이라 우리 용도에 부합. 우리는 실시간이 아니라 <b>저작 시점 1회 오프라인 배치 정렬</b>이라 MFA의 단점(느림)은 무력화된다.
+        <br><br><b>2단계 전략:</b> ① <b>개발 PoC</b>는 WhisperX로 빠르게(붙이기 쉬워 가라오케 동작 신속 검증) → ② <b>출시 품질</b>은 MFA로 전환(한국어 정확도 확보). 결과가 <code>[{word,startMs,endMs}]</code> 단일 포맷으로 통일되므로 엔진 교체 시에도 재생부·저작 UI는 그대로다. 글로벌 확장 시 WhisperX 커버리지, 실시간 요구 발생 시 BFA·easytranscriber를 재평가한다.
+        <br><br><span style="font-size:12px;color:var(--txt3)">※ 어느 엔진이든 자동 정렬은 100%가 아니므로 <b>작가 보정은 필수</b>(자동+보정 한 세트). 상세 비교·근거는 별도 검토 보고서 「강제 정렬 도구 비교」 참조. 알고리즘은 기존 오픈소스 연동이며 신규 발명이 아니다.</span>
+      </div></div>
+
+      <h3 id="in-author"><span class="hn">6.4</span> 그래서 작가에게는 어떻게 보이나 <span class="anchor-pill">→ 상세는 7부</span></h3>
+      <p>작가는 “엔진 A/B/C”나 “채점 방식”을 모른다. <strong>“어떤 활동을 시킬까?”라는 그림 메뉴</strong>에서 고른다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td>엔진 A · 탭 선택 (ID 비교)</td><td>“맞는 것 고르기” · “그림에서 찾기”</td></tr>
+          <tr><td>엔진 B · 드래그 (위치·쌍 비교)</td><td>“순서대로 놓기” · “짝 맞추기” · “선으로 잇기”</td></tr>
+          <tr><td>엔진 C · 자유 입력</td><td>“말해보기” · “그려보기”</td></tr>
+          <tr><td>채점 로직 (ID/영역/배열/쌍)</td><td>“정답 표시”만 체크하면 자동</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">퀴즈 = “활동 블록” 고르기</span>작가는 활동 카드를 고르고 정답만 표시하면, 채점·피드백은 블록이 처리한다. 정답 없는 탐색·조작 인터랙션도 같은 방식으로 “활동”으로 제시된다. <b>활동 블록 라이브러리와 채점 UI는 7부(비개발자 저작)에서 상세히 다룬다.</b></div>
+      </div>
+    </section>
+
+    <!-- ============ 7부 ============ -->
+    <div class="part" id="authoring">
+      <div class="pn">PART 7</div>
+      <h2>비개발자 저작</h2>
+      <div class="pd">코딩을 모르는 작가·교사가 인터랙티브 콘텐츠를 만드는 법. 앞 부에서 미뤄둔 작가 UI/UX의 본편.</div>
+    </div>
+
+    <section>
+      <h3 id="au-challenge"><span class="hn">7.1</span> 핵심 도전 과제</h3>
+      <p>이 에디터는 결국 <strong>코딩을 모르는 작가·선생님</strong>이 만진다. 노드 에디터가 강력해도 비개발자가 못 다루면 실패다.</p>
+      <div class="note lav">
+        <div class="ic">★</div>
+        <div class="nb"><span class="nt">근본 성격</span>노드 에디터는 본질적으로 프로그래밍 도구다 — 트리거·조건·변수는 곧 if/then/변수할당. 비개발자에게 “노드를 연결하세요”라고 하면 결국 “코딩하세요”가 된다. 성공의 관건은 <b>이 본질을 누구나 편하게 다룰 수 있도록, 아주 세밀하게 UX를 설계하는 것</b>이다. 작가가 논리 구조를 자연스럽게 떠올리고 손쉽게 조립할 수 있게 만드는 것이 목표다.</div>
+      </div>
+      <p>핵심 원리는 일관된다 — <strong>계층·노드·변수 같은 개발 개념을 숨기고, 작가가 이해하는 일상 언어와 시각 도구로 환원</strong>한다. 앞 부에서 본 “작가에게는 어떻게 보이나” 다리 섹션들이 모두 이 원리의 적용이었고, 7부는 그 전체를 모은다.</p>
+
+      <h3 id="au-block"><span class="hn">7.2</span> 블록 라이브러리</h3>
+      <p>작가에게 <code>Trigger → Condition → SetVariable</code> 같은 원시 노드를 직접 주지 않는다. 대신 개발팀이 미리 묶어둔 <strong>“블록(행동 프리셋)”</strong>을 빈칸 채우기 형태로 제공한다. 블록 하나를 놓으면 시스템이 뒤에서 원시 노드 여러 개를 자동 생성한다.</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="kt" style="color:var(--lav)">작가가 보는 것</div>
+          <div class="kv">“퀴즈 블록”을 놓고 → 문제·보기·정답을 빈칸에 채움. 끝.</div>
+        </div>
+        <div class="card">
+          <div class="kt" style="color:var(--txt3)">뒤에서 생성되는 것</div>
+          <div class="kv"><code>Trigger(onClick)</code> → <code>Condition(==정답)</code> → <code>State(정답연출)</code> + <code>Action(점수+10)</code></div>
+        </div>
+      </div>
+      <p>블록은 곧 5부의 <strong>카드(조건/결과/이동)</strong>와 6부의 <strong>활동(퀴즈·인터랙션)</strong>을 작가가 집어 쓰는 단위다. “결과 카드”가 사실 블록의 한 종류(액션 묶음 블록)인 것과 같다.</p>
+
+      <h3 id="au-limit"><span class="hn">7.3</span> 블록의 한계와 펼쳐보기</h3>
+      <p>블록은 “자주 쓰는 패턴”을 미리 묶은 것이라, 원리상 <strong>“미리 정한 입력 슬롯 → 고정된 노드 구조”</strong>다. 그래서 예측 못 한 조합·가변적 구조·관계·예외가 필요한 순간 한계에 부딪힌다. 반드시 원시 노드가 필요해지는 경우는 7가지다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:4%">#</th><th style="width:28%">유형</th><th>왜 블록으로 안 되나</th></tr></thead>
+        <tbody>
+          <tr><td><b>1</b></td><td>조건 분기의 자유로운 중첩</td><td>AND/OR/중첩이 깊어지면 한 장에 안 담김 (4부 조건 복잡도 제약과 직결)</td></tr>
+          <tr><td><b>2</b></td><td>여러 트리거의 조합·동시성</td><td>“두 곳 동시에”처럼 트리거가 함께 엮임. 블록은 트리거 1개 전제</td></tr>
+          <tr><td><b>3</b></td><td>상태를 누적·기억하는 로직</td><td>장면을 넘나드는 상태. 블록은 자기 완결적</td></tr>
+          <tr><td><b>4</b></td><td>블록과 블록 사이의 관계</td><td>한 블록 결과가 다른 블록을 바꾸는 연동. 배선을 직접 이어야</td></tr>
+          <tr><td><b>5</b></td><td>타이밍·시퀀스 정밀 제어</td><td>지연·반복·순서를 세밀히. 블록은 타이밍을 단순화</td></tr>
+          <tr><td><b>6</b></td><td>예측 못 한 새 인터랙션</td><td>라이브러리에 없는 새 상호작용. 블록은 “미리 만든 것”만</td></tr>
+          <tr><td><b>7</b></td><td>예외·에러·중단 처리</td><td>시간 초과·잘못 누름·중도 이탈 같은 비정상 흐름</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">★</div>
+        <div class="nb"><span class="nt">해법 — 펼쳐보기 (막다른 길이 아닌 경사로)</span>블록과 노드는 별개가 아니라 <b>같은 것의 두 뷰</b>다. 블록은 노드의 프리셋 묶음일 뿐이라, 막히면 그 블록을 “펼쳐서” 안의 원시 노드를 직접 손볼 수 있다.</div>
+      </div>
+      <ol class="steps">
+        <li><b>대부분은 블록으로</b> — 90%의 작가는 카드만 쓰고 노드를 볼 일이 없다.</li>
+        <li><b>막히면 펼치기</b> — 위 7가지에 해당하면 블록을 펼쳐 원시 노드를 편집(고급 모드).</li>
+        <li><b>왕복 가능해야 함</b> ★ — 펼쳐서 노드를 수정한 뒤에도 다시 블록 카드로 접어볼 수 있어야 한다. 한 번 펼치면 영영 노드로만 남으면 비개발자가 그 콘텐츠를 다시 못 만진다.</li>
+      </ol>
+      <h3 id="au-var"><span class="hn">7.4</span> 변수 UI — 기억 범위</h3>
+      <p>3부의 L0~L3, 복사·bindTo·승격은 작가가 전혀 몰라야 한다. 작가가 답할 질문은 하나 — <strong>“이 정보를 이 장면에서만 쓸까, 이야기 끝까지 쓸까?”</strong></p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자 (숨김)</th><th>작가 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td>L2 변수 (테이크 이탈 시 소멸)</td><td>“이 장면에서만 기억”</td></tr>
+          <tr><td>L3 변수 (영속 + 서버)</td><td>“이야기 끝까지 기억”</td></tr>
+          <tr><td>L2 → L3 승격 (Action)</td><td>체크박스: “다음 장면에도 가져가기”</td></tr>
+          <tr><td>L0 복사 · bindTo</td><td>자동 처리 (화면에 없음)</td></tr>
+        </tbody>
+      </table>
+      <p>작가가 마주치는 화면은 세 장면이다:</p>
+      <ul class="clean">
+        <li><b>만들 때</b> — “언제까지 기억할까요?” 두 선택지(이 장면만 / 이야기 끝까지)로 계층을 환원.</li>
+        <li><b>볼 때</b> — 정보 목록에서 색·아이콘으로 구분, “다음 장면에서 0으로” 같은 안내로 결과를 미리 보여줌(승격 깜빡 예방).</li>
+        <li><b>바꿀 때</b> — “다음 장면에도 가져가기” 체크박스 하나로 승격. Action 노드·SetVariable은 작가가 모름.</li>
+      </ul>
+      <div class="note teal">
+        <div class="ic">i</div>
+        <div class="nb"><span class="nt">기억 범위 선택 UI</span>새 정보를 만들 때 “언제까지 기억할까요?”를 두 카드로 — <b>이야기 끝까지 기억</b>(다른 장면에서도 씀) / <b>이 장면에서만 기억</b>(다음 장면 가면 잊음). 작가는 의도만 고르고, 시스템이 L2/L3 생성·승격 Action 삽입·bindTo 처리를 번역한다.</div>
+      </div>
+
+      <h3 id="au-preview"><span class="hn">7.5</span> 트리거 미리보기 패널</h3>
+      <p>4부(4.3)의 범위·임계치 데이터를 작가가 <strong>보고 만지며 고르는</strong> 패널. 샘플 에디터(node_editor_V0.3.1)에서 검증된 경험을 계승한다 — 트리거는 눈에 안 보이는 개념이라 글로는 판단이 안 되고, 보고 만져봐야 제대로 고른다.</p>
+      <p>작가가 트리거(“어떤 동작에 반응할까?”)를 고르면, 그 임계치가 슬라이더로 나오고 <strong>슬라이더를 만지면 미리보기가 실시간 반응</strong>한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">트리거 (작가 언어)</th><th style="width:30%">조정 슬라이더</th><th>실시간 미리보기</th></tr></thead>
+        <tbody>
+          <tr><td>“꾹 누르고 있으면”</td><td>얼마나 오래 (durationMs)</td><td>게이지 차오르는 속도</td></tr>
+          <tr><td>“밀거나 끌면”</td><td>최소 세기 (velocity)</td><td>방향·속도 화살표</td></tr>
+          <tr><td>“손가락으로 벌리면”</td><td>목표 배율 (scale)</td><td>확대/축소 변화</td></tr>
+          <tr><td>“순서대로 그리면”</td><td>정답 너그러움 (strokeAccuracy)</td><td>획순 애니메이션</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">미리보기 = 명세와 같은 데이터</span>패널이 시각화하는 “범위·임계치”는 4부 표의 데이터 그 자체다. 한 번 정리한 데이터가 개발 명세이자 패널 소스로 양쪽에 쓰인다. “눌러보기” 버튼으로 작가가 실제 동작을 즉시 확인한다.</div>
+      </div>
+
+      <h3 id="au-stroke"><span class="hn">7.6</span> onStrokeSequence — 획 저작</h3>
+      <p>한자·알파벳·한글처럼 글자가 많으면 작가가 획을 일일이 좌표로 그리는 건 부담이 크다. 핵심 원칙은 <strong>“작가가 한 번 시연하면 그게 곧 정답”</strong>이 되게 하는 것이다.</p>
+      <ol class="steps">
+        <li>작가가 글씨·그림 <b>이미지를 올린다</b> (흰색 또는 투명 배경 권장).</li>
+        <li>작가가 그 위에 <b>순서대로 직접 획을 긋는다</b> (1획→2획→3획).</li>
+        <li>시스템이 각 획의 <b>방향·각도·순서를 자동 추출</b>해 시퀀스로 저장한다.</li>
+        <li>재생 버튼으로 <b>획순 애니메이션을 미리 보고</b>, 틀린 획만 다시 긋거나 순서를 바꾼다.</li>
+        <li>이렇게 만든 <b>이미지 + 획 시퀀스</b> 한 쌍이 유저 입력 판정의 근거가 된다(DTW 대조).</li>
+      </ol>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">입력 경로</th><th style="width:34%">대상</th><th>작가 비용</th></tr></thead>
+        <tbody>
+          <tr><td><b>이미지 + 작가 획순 시연</b> (V1 표준)</td><td>한자·한글·영문·숫자·자유 그림 — 전부</td><td>낮음~중간</td></tr>
+          <tr><td>이미지 + 점 찍기</td><td>획이 단순한 특수문자·도형</td><td>낮음</td></tr>
+          <tr><td>글자 입력 → DB 자동 생성 (선택 옵션)</td><td>DB 커버 문자 (계약 시)</td><td>거의 0 (검수만)</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 획순: 작가 시연 표준 (상세 4.3)</span>
+        획 시퀀스는 작가가 이미지 위에 직접 그어 생성하는 것을 V1 표준으로 한다. 외부 획순 DB(KanjiVG/KanjiDB 등) 자동 생성은 V1 필수 의존이 아니라, 관련 <b>계약·대규모 데이터 확보 시 동일 시퀀스 포맷 위에 얹는 선택 옵션</b>이다. 자세한 근거·동작·현실 고려사항은 4.3 확정 박스 참조.
+      </div>
+
+      <h3 id="au-voice"><span class="hn">7.7</span> 음성-텍스트 동기화 저작 <span class="anchor-pill">엔진은 6.3</span></h3>
+      <p>가라오케 리딩(6.3)을 작가가 만드는 화면. 핵심 원칙은 획 저작과 같다 — <strong>"작가가 시점을 일일이 찍는 게 아니라, 자동 정렬 결과를 검수"</strong>한다.</p>
+      <ol class="steps">
+        <li>작가가 <b>음성 파일</b>(성우 녹음·AI 성우)과 <b>텍스트</b>를 올린다.</li>
+        <li>시스템이 강제 정렬로 <b>단어별 타이밍을 자동 생성</b>한다.</li>
+        <li>재생 버튼으로 <b>가라오케를 미리 본다</b> — 단어가 음성에 맞춰 색이 변한다.</li>
+        <li>어긋난 부분이 있으면 <b>그 단어·구간만</b> 끌어서 시점을 맞춘다(대부분 손 안 댐).</li>
+        <li>표시 모드(가라오케·타이핑·문장 강조)를 고른다. 기본은 가라오케.</li>
+      </ol>
+      <table class="tbl"><thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td><code>[{word,startMs,endMs}]</code> 타이밍 배열, 강제 정렬 파이프라인</td><td>"음성·글 올리기 → 들어보기 → 어긋난 글자만 살짝 밀기"</td></tr>
+          <tr><td>Whisper/MFA 정렬 결과, 보정 델타</td><td>재생되며 단어에 색이 입혀지는 미리보기</td></tr>
+        </tbody></table>
+      <div class="note"><div class="ic">✓</div><div class="nb">
+        <span class="nt">작가 비용은 "검수"</span>강제 정렬이 단어 시점을 다 만들어 주므로, 작가는 들어보고 <b>틀린 곳만</b> 고친다. 어긋남은 보통 특정 구간에서 한꺼번에 밀리므로, 그 지점을 잡아 끌면 뒤가 따라 조정되는 UI로 부담을 더 낮춘다.
+      </div></div>
+
+      <h3 id="au-pattern"><span class="hn">7.8</span> 패턴 라이브러리</h3>
+      <p>V0.3.1 명세의 “장르별 패턴 조합 가이드”를 작가 온보딩용 라이브러리로 제공한다. 작가가 콘텐츠 유형을 고르면 자주 쓰는 트리거·블록 조합을 추천한다 — 빈 화면에서 시작하지 않게.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:26%">콘텐츠 유형</th><th style="width:40%">핵심 트리거 조합</th><th>예시</th></tr></thead>
+        <tbody>
+          <tr><td>과학 탐구 (천문·생물·물리)</td><td>onOrbitDrag + onDropToTarget + onPinch + onConnect</td><td>달 위상, 세포 관찰, 먹이사슬</td></tr>
+          <tr><td>문자·언어 (한자·기호)</td><td>onStrokeSequence + onClick</td><td>한자 획순 쓰기</td></tr>
+          <tr><td>기계·조작 (실험 도구)</td><td>onRotateDrag + onDragEnd + onClick + onLongPress</td><td>시동키, 핸들, 충전</td></tr>
+          <tr><td>감성·서사 (캐릭터 케어)</td><td>onWipeDrag + onLongPress + onClick</td><td>눈물 닦기, 물주기</td></tr>
+          <tr><td>공간 탐험 (탐색·퍼즐)</td><td>onSwipe + onDropToTarget + onConnect</td><td>씬 전환, 아이템 배치</td></tr>
+        </tbody>
+      </table>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">1클릭 삽입 (V0.4 로드맵)</span>패턴 라이브러리는 “저작 템플릿 갤러리 — 패턴 기반 1클릭 삽입”으로 발전한다(10부 로드맵). 작가가 “물주기 패턴”을 고르면 트리거·블록·변수가 한 번에 깔린다.</div>
+      </div>
+    </section>
+
+    <!-- ============ 8부 ============ -->
+    <div class="part" id="monetize">
+      <div class="pn">PART 8</div>
+      <h2>수익화 &amp; SDK</h2>
+      <div class="pd">코인 게이트 2단계 수익화와 SDK 브릿지. 인프라는 RC.0에 있고, 교육 BM은 추후 확정.</div>
+    </div>
+
+    <section>
+      <h3 id="mo-coin"><span class="hn">8.1</span> 코인 게이트 — 2단계 수익화 <span class="badge b-impl">구현됨</span></h3>
+      <p>RC.0 실측의 핵심 발견 — 명세에선 코인 게이트(CoinGate)가 단일 개념이었으나, <strong>실제 RC.0는 2단계</strong>로 더 정교하다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">단계</th><th style="width:36%">무엇을 잠그나</th><th>작가 설정</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① 분기 항목별 유료</strong></td><td>“어느 길로 갈지” 결제 (특정 분기 선택에 코인)</td><td>분기 카드마다 유료 토글 + 가격</td></tr>
+          <tr><td><strong>② Take 단위 유료</strong></td><td>“이 Take 자체” 잠금 (장면 전체에 코인)</td><td>Take에 자물쇠 + 유료 토글</td></tr>
+        </tbody>
+      </table>
+      <p>둘은 별개로 존재하며 모두 RC.0에 구현돼 있다. 플레이북은 이 인프라를 새로 만들 필요 없이, 교육 맥락(부모 결제·챕터 잠금 등)에 맞게 활용한다.</p>
+      <div class="deferred">
+        <span class="ft">⏸ 보류 (의도적) — 교육 BM: 사업 방향 확정 후 작업 예정</span>
+        <b>이 항목은 미해결 검토 사항이 아니라, 사업 방향 결정에 종속된 의도적 보류 항목이다.</b> 코인 게이트 인프라는 RC.0에 있으나, <b>교육 시장의 비즈니스 모델은 웹툰식 부분유료화와 정반대로 설계해야 한다.</b> 교육 시장엔 무료 고품질 경쟁자(칸아카데미 등)가 있고, 부모는 “아이가 결제를 조르는 구조”에 극도로 민감하다. “다음 화 코인 잠금”을 아동 교육에 그대로 쓰면 역효과다. 일회성 구매·확장팩·무료 체험 후 구독·B2B(학교) 등이 대안이다.
+        <br><br><b>처리 방침:</b> 구체 BM은 본 기획서 범위를 벗어나는 <b>사업 의사결정 사항</b>이므로, 회사의 사업 방향이 확정되면 그에 맞춰 별도 작업한다. 판단 근거 자료는 부록 C(교육 콘텐츠 수익화 리서치)에 정리해 둔다.
+      </div>
+
+      <h3 id="mo-sdk"><span class="hn">8.2</span> SDK 브릿지</h3>
+      <p>2부 아키텍처의 ⑤ 계층. 에디터·엔진과 외부 플랫폼(서버·결제·분석)을 잇는 다리다. 코인 게이트, L3 변수 영속(3부), 학습 분석이 모두 이 계층을 통한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">기능</th><th>역할</th></tr></thead>
+        <tbody>
+          <tr><td><strong>유저 인증 · 진도</strong></td><td>로그인, <code>chapter_progress</code>(L3) 동기화</td></tr>
+          <tr><td><strong>PT캐시 · 잠금 해제</strong></td><td>코인 게이트 결제 처리, 콘텐츠 unlock</td></tr>
+          <tr><td><strong>학습 분석</strong></td><td><code>quiz_score</code>·플레이 타임을 분석 서버(Firebase 등)로</td></tr>
+          <tr><td><strong>L3 변수 서버 저장</strong></td><td>3부 L3 영속의 실제 저장소. 앱 재시작 후 복원</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">수익화·영속의 실제 처리자</span>3부에서 “L3는 서버에 저장된다”, 8.1에서 “코인으로 잠금 해제”라고 한 것의 실제 구현이 이 SDK 브릿지다. 에디터는 “유료 토글”·“L3 변수”만 다루고, 결제·서버 통신·분석은 전부 SDK가 맡는다.</div>
+      </div>
+
+      <h3 id="mo-author"><span class="hn">8.3</span> 그래서 작가에게는 어떻게 보이나 <span class="anchor-pill">→ 상세는 7부</span></h3>
+      <p>작가는 결제·정산·서버를 모른다. <strong>분기 카드나 Take에 “유료” 토글을 켜고 가격(코인)만 입력</strong>하면 된다. 결제 처리, 잠금 해제, 정산, 서버 동기화는 전부 SDK가 뒤에서 한다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:48%">개발자가 보는 것 (숨김)</th><th>작가가 보는 것 (노출)</th></tr></thead>
+        <tbody>
+          <tr><td>분기 항목별 코인 게이트</td><td>분기 카드의 “유료” 토글 + 가격</td></tr>
+          <tr><td>Take 단위 코인 게이트</td><td>Take의 “자물쇠” + 가격</td></tr>
+          <tr><td>SDK 결제·정산·서버 동기화</td><td>자동 처리 (화면에 없음)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 9부 ============ -->
+    <div class="part" id="strategy">
+      <div class="pn">PART 9</div>
+      <h2>개발 전략</h2>
+      <div class="pd">엔진을 어떻게 공유하고, 어떤 순서로, 얼마 만에 만드는가.</div>
+    </div>
+
+    <section>
+      <h3 id="st-share"><span class="hn">9.1</span> 엔진 공유 전략</h3>
+      <p>핵심 전략은 <strong>“기존 RC.0 소스에서 재생 엔진 라이브러리는 가져오되, 스크롤·트리거 결합부는 떼어낸다”</strong>이다. <code>seek(t)</code>의 <code>t</code>가 스크롤이든 인터랙션이든 엔진엔 같은 숫자이므로(2부), <strong>입력 어댑터만 교체</strong>하면 같은 엔진으로 플레이툰과 플레이북을 모두 만든다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:50%">떼어낼 부분 (결합부)</th><th>가져올 부분 (엔진)</th></tr></thead>
+        <tbody>
+          <tr><td>스크롤 트리거 (Scroll Enter/Leave)</td><td><code>seek(t)</code> 재생 엔진</td></tr>
+          <tr><td>트리거 → 애니 종속 바인딩</td><td>8종 트랙 + 베지어 보간</td></tr>
+          <tr><td>웹툰 전용 스크롤 입력</td><td>노드 런타임 + 변수 시스템</td></tr>
+          <tr><td>—</td><td>Spine/파티클/사운드 렌더</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">분리 여부는 개발팀이 판단</span>플레이북을 기존 메이커와 같은 코드베이스에 둘지, 별도 웹으로 분리할지는 <b>개발팀이 판단할 몫</b>으로 남긴다. 어느 쪽이든 <b>빠르게 개발할 수 있는 방향</b>으로 결정될 것이며, 위 “엔진을 가져오는 방식”은 두 경우 모두에 적용된다.</div>
+      </div>
+
+      <h3 id="st-extract"><span class="hn">9.2</span> 추출 방식과 단계</h3>
+      <p>엔진 라이브러리를 가져온다는 건 기술적으로 <strong>같은 엔진 코드를 두 웹이 공유하도록 묶는 것</strong>이다. 결합도가 강하더라도 추출에 시간을 허비하지 않고 빠르게 끝내는 것을 원칙으로 한다.</p>
+      <ol class="steps">
+        <li><b>엔진 결합도 진단</b> — <code>seek()</code>·재생·상태 로직이 스크롤 좌표를 직접 참조하는지, 외부에서 t를 주입받는지 확인. (2부 검토 플래그)</li>
+        <li><b>UI 의존성 분리 (디커플링)</b> — 결합이 강하더라도 빨리 끝내는 것을 전제. 엔진이 스크롤·DOM을 직접 안 보게 만든다.</li>
+        <li><b>패키지 추출</b> — 엔진을 <code>@playtoon/engine</code> 같은 공유 라이브러리로 분리.</li>
+        <li><b>회귀 테스트</b> — 기존 플레이툰(웹툰)이 그대로 동작하는지 검증.</li>
+        <li><b>플레이북 작업공간 + 어댑터</b> — 분리하든 같은 코드베이스에 두든, 엔진을 임포트하고 “인터랙션 → seek 구동” 입력 어댑터를 새로 작성. 여기부터 플레이북 고유 개발.</li>
+      </ol>
+
+      <h3 id="st-timeline"><span class="hn">9.3</span> 일정 — 목표 10주</h3>
+      <p>RC.0 실측 결과 노드 그래프·엔진·검증·상태 로직·분기가 이미 제품에 있어, 그 작업들은 새로 개발하지 않고 <strong>추출로 가져온다</strong>. 결합도가 강하더라도 추출에 시간을 허비하지 않고 빨리 끝내는 것을 전제로, 전체 목표를 <strong>10주</strong>로 잡는다.</p>
+      <div class="note teal">
+        <div class="ic">✓</div>
+        <div class="nb"><span class="nt">핵심 원칙</span>엔진 추출은 결합도가 강하더라도 시간을 허비하지 않고 빠르게 마무리한다. 인터랙션·퀴즈는 기존 트리거→반응 엔진의 확장이라 큰 미지수가 없다 — 흩어져 있던 교육형 트리거와 예측 퀴즈가 사실 같은 엔진(탭 선택)의 변형이라, 별도 난제 없이 묶여 빠르게 만들어진다.</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">작업 (우선순위순)</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>① 엔진 추출 + 입력 어댑터</td><td>9.2의 1~5단계. 결합도가 변수</td></tr>
+          <tr><td>② 교육형 트리거 11종 확장</td><td>4부. onDragProgress·onLongPress·onDropToTarget·onConnect 우선</td></tr>
+          <tr><td>③ 인터랙션·퀴즈 엔진 3개</td><td>6부. 약 6~7주 (공통 1주 포함), ①②와 병행</td></tr>
+          <tr><td>④ 카드 저작 + 블록 라이브러리</td><td>5·7부. 비개발자 저작 레이어</td></tr>
+          <tr><td>⑤ 신데렐라 콘텐츠 제작(검증용)</td><td>첫 콘텐츠로 누락 발견</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 10부 ============ -->
+    <div class="part" id="constraints">
+      <div class="pn">PART 10</div>
+      <h2>제약 &amp; 로드맵</h2>
+      <div class="pd">현재 버전의 설계 제약과, V0.4 이후 확장 계획. 출처: V0.3.1 명세.</div>
+    </div>
+
+    <section>
+      <h3 id="cn-current"><span class="hn">10.1</span> 현재 버전 설계 제약</h3>
+      <p>V0.3.1에서 정의된 제약을 모은다. 트리거별 제약(4.5)에 더해, 시스템 전반의 제약이다. 일부는 합리적이나 일부는 플레이북에서 재검토가 필요하다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:30%">제약 항목</th><th style="width:36%">제한 내용</th><th>우회</th></tr></thead>
+        <tbody>
+          <tr><td>조건 복잡도</td><td>AND/OR 최대 2개, 깊이 1단계</td><td>Condition 노드 직렬 연결</td></tr>
+          <tr><td>변수 산술 연산</td><td>직접 계산 불가</td><td>IncrementVariable 간접 처리</td></tr>
+          <tr><td>onPinch 환경</td><td>모바일 터치 전용</td><td>데스크톱은 스크롤 휠</td></tr>
+          <tr><td>onConnect 연결 쌍</td><td>씬당 최대 10쌍</td><td>씬 분리</td></tr>
+          <tr><td>onStrokeSequence 획 수</td><td>최대 8획</td><td>시퀀스 분리</td></tr>
+          <tr><td>onDropToTarget 슬롯</td><td>씬당 최대 8개</td><td>씬 분리</td></tr>
+          <tr><td>onOrbitDrag 궤도</td><td>원형만 (타원 미지원)</td><td>V0.4 예정</td></tr>
+          <tr><td>onWipeDrag 경로</td><td>직선/곡선 사전 등록 필요</td><td>V0.4 자유 경로</td></tr>
+        </tbody>
+      </table>
+      <div class="decided">
+        <span class="dt">✓ 확정 — 제약 재확인 (4부·5부 플래그 종합)</span>
+        <b>✓ 조건 복잡도(AND/OR 2개, 깊이 1단계): 확정</b> — 유지 + 직렬 연결 UI 강화로 결론(상세 4.5). RC.0 실제 적용 여부만 엔진 라인(개발자 A)이 구현 시 확인. <b>✓ 획순 DB 의존성(4.3·7.6): 확정</b>(작가 시연 표준, DB는 계약 시 선택 옵션). <b>✓ Parallel 평가 시점(5.3): 확정</b>(각 브랜치 실행 시점 평가 + GoToScene 단독/마지막). <b>✓ 서버 fallback·bindTo 해제(3.4): 확정</b>(필수 구현·자동 해제, 엔진 라인 검증).
+      </div>
+
+      <h3 id="cn-roadmap"><span class="hn">10.2</span> V0.4 이후 로드맵</h3>
+      <p>V0.3.1 명세의 확장 예정 항목 + 플레이북 후속 버전 방향이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:34%">항목</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><td>onOrbitDrag 타원 궤도</td><td>원형 외 타원 공전 지원</td></tr>
+          <tr><td>onWipeDrag 자유 경로</td><td>경로 사전 등록 불필요</td></tr>
+          <tr><td>onStrokeSequence DB 연동</td><td>한자 자동 인식 라이브러리(KanjiDB 등)</td></tr>
+          <tr><td>수식 노드(Expression)</td><td>사칙연산·퍼센트 계산</td></tr>
+          <tr><td>이벤트 버스</td><td>씬 간 이벤트 전파</td></tr>
+          <tr><td>타임라인 노드</td><td>키프레임 기반 시간축 제어</td></tr>
+          <tr><td>AI 힌트 연동</td><td>오답 패턴 분석 맞춤 힌트</td></tr>
+          <tr><td>저작 템플릿 갤러리</td><td>패턴 라이브러리 1클릭 삽입 (7.7)</td></tr>
+          <tr><td>다국어 지원</td><td>씬 변수·UI i18n</td></tr>
+        </tbody>
+      </table>
+      <h4>제품 버전 로드맵</h4>
+      <p>본 기획서는 <strong>V2.0(플레이북 에디터 코어)</strong>의 범위다. 후속은 순서대로:</p>
+      <ul class="clean">
+        <li><strong>V2.0</strong> — 플레이북 에디터 코어 (이 문서, 목표 10주)</li>
+        <li><strong>V2.5</strong> — AI 레이어 (영상 생성·TTS 등, 본 문서 범위 밖)</li>
+        <li><strong>V3.0</strong> — Spine 내재화 (스켈레탈 애니메이션 풀 내재화)</li>
+      </ul>
+    </section>
+
+    <!-- ============ 부록 ============ -->
+    <div class="part" id="appendix">
+      <div class="pn">APPENDIX</div>
+      <h2>부록</h2>
+      <div class="pd">사용 예시·용어집·출처, 그리고 교육 수익화 리서치.</div>
+    </div>
+
+    <section>
+      <h3 id="ap-examples"><span class="hn">부록 A</span> 사용 예시 (A~O) <span class="anchor-pill">출처: V0.3.1</span></h3>
+      <p>V0.3.1 명세의 사용 예시 묶음. 각 예시는 “트리거 → 조건 → 상태/액션 → 이동” 흐름이 실제로 어떻게 조립되는지 보여준다. A~H는 기본, I~L은 고급 제스처, M~O는 V0.3.1 신규 통합 트리거 패턴이다.</p>
+      <table class="tbl">
+        <thead><tr><th style="width:8%">예시</th><th style="width:30%">시나리오</th><th>핵심 트리거 / 패턴</th></tr></thead>
+        <tbody>
+          <tr><td><b>A</b></td><td>퀴즈 정답/오답 캐릭터 반응</td><td>onClick + Condition(정답)</td></tr>
+          <tr><td><b>B</b></td><td>누적 점수 엔딩 분기</td><td>L3 quiz_score + Condition 라우팅</td></tr>
+          <tr><td><b>C</b></td><td>반복 시도 힌트 제공</td><td>L2 attempt_count + 힌트 표시</td></tr>
+          <tr><td><b>D</b></td><td>아이템 획득 씬 잠금 해제</td><td>L3 earned_item + unlock</td></tr>
+          <tr><td><b>E</b></td><td>핸들 좌우 드래그</td><td>onDragEnd(direction)</td></tr>
+          <tr><td><b>F</b></td><td>시동키 회전</td><td>onRotateDrag(angle)</td></tr>
+          <tr><td><b>G</b></td><td>라이트 스위치 ON/OFF</td><td>onClick + State 토글</td></tr>
+          <tr><td><b>H</b></td><td>우측 스와이프 씬 전환</td><td>onSwipe + GoToScene</td></tr>
+          <tr><td><b>I</b></td><td>마법천자문 한자 쓰기</td><td>onStrokeSequence</td></tr>
+          <tr><td><b>J</b></td><td>눈물 닦기</td><td>onWipeDrag(progress)</td></tr>
+          <tr><td><b>K</b></td><td>전기 회로 연결</td><td>onConnect(correct)</td></tr>
+          <tr><td><b>L</b></td><td>달 위상 슬롯 배치</td><td>onDropToTarget(match)</td></tr>
+          <tr><td><b>M</b> <span class="badge b-spec">V0.3.1</span></td><td>세포 현미경 확대</td><td>onPinch(scale, direction)</td></tr>
+          <tr><td><b>N</b> <span class="badge b-spec">V0.3.1</span></td><td>식물 물주기</td><td>onLongPress + bindTo(hold_progress)</td></tr>
+          <tr><td><b>O</b> <span class="badge b-spec">V0.3.1</span></td><td>먹이사슬 연결</td><td>onConnect 연쇄 + chain 변수</td></tr>
+        </tbody>
+      </table>
+
+      <h4>대표 예시 — N: 식물 물주기 (onLongPress)</h4>
+      <p>물뿌리개를 2초간 꾹 누르면 물이 차오르고 씨앗이 싹튼다. 중간에 손을 떼면 시들고 힌트가 표시된다. 진행값을 L2에 실시간 바인딩(bindTo)해 게이지 애니메이션과 연동하는 대표 패턴이다.</p>
+      <div class="flow">
+<span class="l0">Trigger(onLongPress, watering_can, durationMs=2000, bindTo='hold_progress')</span><br>
+&nbsp;&nbsp;<span class="ar">→</span> Condition(<span class="cm">complete == true</span>)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[true] <span class="ar">→</span> Parallel<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ar">→</span> State(plant_sprout_anim) + Action(PlayParticle, sparkle)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ar">→</span> <span class="l3">Action(IncrementVariable, quiz_score, +15)</span><br>
+&nbsp;&nbsp;<span class="ar">→</span> Condition(<span class="cm">cancelled == true</span>)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[true] <span class="ar">→</span> State(plant_wilt_anim) + Action(ShowUI, hint)
+      </div>
+      <div class="note lav">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">예시와 본문의 연결</span>이 흐름은 작가에겐 “꾹 누르고 있으면”(4.6 트리거) + “결과 카드”(5.4)로 보인다. <code>hold_progress</code>는 “이 장면에서만 기억”(7.4), bindTo는 자동 처리(3.4)다. 부록 예시는 본문 개념들이 실제로 결합되는 모습을 확인하는 용도다.</div>
+      </div>
+
+      <h3 id="ap-glossary"><span class="hn">부록 B</span> 용어집 · 통합 출처</h3>
+      <h4>용어집</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:24%">용어</th><th>정의</th></tr></thead>
+        <tbody>
+          <tr><td><strong>플레이툰 / 플레이북</strong></td><td>인터랙티브 웹툰(스크롤) / 교육형 인터랙티브 콘텐츠(인터랙션). 구 명칭 에듀툰=플레이북.</td></tr>
+          <tr><td><strong>seek(t)</strong></td><td>시간 t의 화면 상태를 계산하는 순수 함수. 엔진의 심장.</td></tr>
+          <tr><td><strong>L0~L3</strong></td><td>변수 4계층 — 트리거 판정값 / 유닛 실행 상태 / 테이크 씬 변수 / 에피소드 글로벌.</td></tr>
+          <tr><td><strong>복사 · bindTo · 승격</strong></td><td>변수 이동 3종 — L0→L2/L3 복사 / L0→L2 실시간 연결 / L2→L3 올리기.</td></tr>
+          <tr><td><strong>블랙보드</strong></td><td>L2·L3 변수가 실제 저장되는 키-값 저장소.</td></tr>
+          <tr><td><strong>카드 3종</strong></td><td>조건/결과/이동 — Condition / State+Action / GoToScene을 작가 언어로 묶은 것.</td></tr>
+          <tr><td><strong>블록</strong></td><td>원시 노드 묶음을 빈칸 채우기로 감싼 작가용 저작 단위.</td></tr>
+          <tr><td><strong>펼쳐보기</strong></td><td>블록을 열어 안의 원시 노드를 직접 편집하는 고급 모드(왕복 가능).</td></tr>
+          <tr><td><strong>코인 게이트</strong></td><td>2단계 수익화 — 분기 항목별 유료 + Take 단위 유료.</td></tr>
+          <tr><td><strong>SDK 브릿지</strong></td><td>5계층의 ⑤. 인증·결제·분석·L3 서버 저장을 잇는 외부 연동 계층.</td></tr>
+        </tbody>
+      </table>
+      <h4>통합 출처 · 신뢰도</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:40%">출처</th><th style="width:14%">신뢰도</th><th>제공 내용</th></tr></thead>
+        <tbody>
+          <tr><td>에듀툰 엔진 문서 V0.3.1 명세</td><td><span class="badge b-impl">높음</span></td><td>트리거 16종, 노드 종류, 설계 제약, 사용 예시 A~O</td></tr>
+          <tr><td>변수 스코프 &amp; 블랙보드 명세 (2026-05-12)</td><td><span class="badge b-impl">높음</span></td><td>변수 4계층 L0~L3, bindTo·승격, 서버 동기화</td></tr>
+          <tr><td>RC.0 실측 검증 (V0.6.0RC.0)</td><td><span class="badge b-impl">높음</span></td><td>구현 현황(트리거 6종, 코인게이트 2단계, 노드/분기)</td></tr>
+          <tr><td>node_editor_V0.3.1.html (노드 시퀀스 샘플)</td><td><span class="badge b-partial">참고</span></td><td>실제 노드 구성, 미리보기 패널 경험 (배포명 playbook_sequence_dashboard)</td></tr>
+        </tbody>
+      </table>
+      <div class="note amber">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">검토 플래그(⚠) 처리 결과 총정리</span>9개 항목 중 7개 확정 · 1개 위임 확정(⑨) · 1개 의도적 보류(⑧). 처리 내역: ① <s>seek 결합도(2.2)</s> → <b>✓ 확정: 엔진 라인이 무조건 처리</b> ② <s>L2/L3 추가 변수(3.1)</s> → <b>✓ 방향 확정: 필수 채택 강권(누락분 추가 정비)</b> ③ <s>서버 fallback·bindTo 해제·Parallel 평가 시점(3.4·5.3)</s> → <b>✓ 확정: fallback 필수 구현 · bindTo 씬이탈 시 자동 해제 · Parallel은 각 브랜치 실행시점 평가+GoToScene 단독/마지막</b> ④ <s>조건 복잡도 제약(4.5·10.1)</s> → <b>✓ 확정: 유지+직렬연결 UI 강화</b> (RC.0 적용 여부만 엔진 라인 확인) ⑤ <s>획순 DB 의존성(4.3·7.6)</s> → <b>✓ 확정: 작가 시연 기반 생성을 표준, DB는 계약 시 선택 옵션</b> ⑥ <s>카드 설계 세부(5.4)</s> → <b>✓ 확정: 실행=동시(Parallel)/표시순=시각레이어, 재사용=복제독립+공유토글, 항목 8종(GoToScene은 이동 카드 전담)</b> ⑦ <s>예측 고르기 지연 비교(6.2)</s> → <b>✓ 확정: 탭 선택의 시간 지연 변형, “예측 카드+되짚기 카드” 짝 구조(점선 연결)</b> ⑧ <s>교육 BM 확정(8.1)</s> → <b>⏸ 보류(의도적): 사업 방향 확정 후 작업 예정 — 근거는 부록 C</b> ⑨ <s>분리 여부 개발팀 판단(9.1)</s> → <b>✓ 위임 확정: 코드베이스 통합/분리는 개발팀 판단(엔진 가져오기 방식은 양쪽 공통)</b>. <b>검토 플래그 처리가 완료되어(⑧ 교육 BM만 사업 방향 확정 후 작업), 이제 docx 변환이 마지막 단계다.</b><br><br><b>추가 항목(신규):</b> ⑩ 음성-텍스트 동기화(가라오케 리딩, 6.3·7.7) — 강제 정렬 표준 + 보정 옵션으로 방향 확정. <b>✓ 엔진 확정: WhisperX PoC → MFA 품질 표준(2단계), 한국어는 MFA. 단일 포맷으로 교체 자유. 근거는 「강제 정렬 도구 비교」 보고서.</b></div>
+      </div>
+
+      <h3 id="ap-monetize"><span class="hn">부록 C</span> 교육 콘텐츠 수익화 리서치 <span class="anchor-pill">8.1 BM 의사결정 자료</span></h3>
+      <p>8.1에서 “교육 BM은 웹툰과 다르다”고 한 근거 자료다. 부분유료화·부모 결제를 교육 시장에 적용할지 판단하기 위해 사례·성공요소·니즈를 정리했다. (리서치 시점: 2026-06)</p>
+
+      <h4>핵심 결론</h4>
+      <div class="note amber">
+        <div class="ic">!</div>
+        <div class="nb"><span class="nt">교육 시장은 결제가 일어나되, 웹툰과 정반대로 설계해야 한다</span>웹툰은 “유료가 당연”한 포화 시장이지만, 교육은 <b>무료 고품질 경쟁자가 수두룩하고</b>, 결제자(부모)와 사용자(아이)가 분리되며, 부모는 “아이가 결제를 조르는 구조”에 극도로 민감하다. 웹툰식 “다음 화 코인 잠금”을 그대로 쓰면 역효과다.</div>
+      </div>
+
+      <h4>1. 가장 큰 함정 — 강력한 무료 경쟁자</h4>
+      <p>칸아카데미 등 최고 품질 교육앱이 광고·인앱결제·페이월 없이 100% 무료다. 비영리·대학·공공기관이 교육적 사명으로 수억 달러를 투입한 것들로, 칸아카데미 키즈(2~8세)는 “광고·인앱구매 없음”이 핵심 호평 요소다. 즉 교육은 “공짜 고품질”이 기준선이라, 유료의 정당성을 훨씬 강하게 입증해야 한다.</p>
+
+      <h4>2. 부모 결제 심리 — “착취”에 극도로 민감</h4>
+      <p>2025년 부모 가이드의 핵심 조언은 “다크 패턴으로 아이를 낚는 freemium 함정을 피하라”다. 과거 한 앱에서 아이템이 $99였고 아이가 결제한 청구서를 받은 부모들이 충격받은 사례가 상징적이다. 부모는 “게임처럼 계속 결제를 조르게 만드는 구조”를 본능적으로 거부한다.</p>
+
+      <h4>3. 무엇이 성공하나 — 세 패턴</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:22%">패턴</th><th style="width:40%">방식</th><th>핵심 조건</th></tr></thead>
+        <tbody>
+          <tr><td><strong>A. 일회성 구매 / 확장팩</strong></td><td>한 번 사면 영구 소유, 구독·에너지 미터 없음. 추가 캐릭터·테마를 소액 확장팩으로 (예: Toontastic $0.99 팩)</td><td>부모가 가장 선호. 비용 통제 + 평가 용이</td></tr>
+          <tr><td><strong>B. 무료 체험 → 구독</strong></td><td>7일 체험 후 월 구독 (예: SplashLearn 가정용 $7.99~11.99/월, 교사는 교실 무료)</td><td>“가치까지의 시간”이 관건. 증명 전 약속 요구하면 이탈</td></tr>
+          <tr><td><strong>C. B2B / B2G 우회</strong></td><td>개인 결제 대신 학교·기관 대량 계약 (예: BYJU’S, 한국 AI 디지털 교과서)</td><td>개인 결제 심리를 피함. 한국은 B2G 기회 큼</td></tr>
+        </tbody>
+      </table>
+
+      <h4>4. 한국 시장 특수성</h4>
+      <p>저출생에도 “골드키즈”(아이 하나에 지갑 여럿) 현상으로 프리미엄 육아 소비가 늘어, <strong>고품질엔 기꺼이 지불하되 눈높이가 높다</strong>. 핑크퐁플러스처럼 “발달 단계별·수준별 프리미엄 멤버십” 방향이 자리 잡고 있다. 또 2025년부터 AI 디지털 교과서가 단계 도입되며 B2G/B2B/B2C로 시장이 세분화 중이다.</p>
+
+      <h4>5. 플레이북 시사점</h4>
+      <table class="tbl">
+        <thead><tr><th style="width:50%">웹툰식 (지양)</th><th>교육식 (지향)</th></tr></thead>
+        <tbody>
+          <tr><td>다음 화 코인 잠금</td><td>일회성 구매 / 확장팩 (콘텐츠 단위)</td></tr>
+          <tr><td>계속 조르는 소액결제</td><td>무료 체험 → 가치 입증 → 구독</td></tr>
+          <tr><td>개인 결제 의존</td><td>B2B(학교·학원)·B2G 병행</td></tr>
+          <tr><td>결제가 진행을 막음</td><td>결제가 “더 많은 콘텐츠”를 열음</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        <div class="ic">→</div>
+        <div class="nb"><span class="nt">핵심 원칙</span>코인 게이트 인프라(RC.0에 있음)는 그대로 쓰되, <b>“진행을 막는 게이트”가 아니라 “콘텐츠를 확장하는 구매”</b>로 의미를 바꾼다. 아이가 결제를 조르는 구조는 피하고, <b>부모가 가치를 먼저 확인한 뒤 결제</b>하는 흐름(무료 체험·일회성 구매·확장팩)으로 설계한다.</div>
+      </div>
+      <p style="font-size:12px;color:var(--txt3)">출처: 교육앱 수익화 가이드(DigiKidz, ScreenWise, Ptolemay), SplashLearn 리뷰, 한국 에듀테크 산업 보고서(2025), 핑크퐁플러스, 웅진씽크빅 프리미엄 육아 분석 등. 리서치 2026-06.</p>
+    </section>
+
+    <div class="foot">
+      <b>메이커 V2 플레이북 에디터 · 통합 기획서</b> · V0.5.1 (음성 동기화·획 평가 방법론 추가) · 2026-06-29 · SuperStory / Playtoon Tech Division<br>
+      통합 출처: 에듀툰 엔진 문서 V0.3.1 명세 · RC.0 실측 검증 · 변수 스코프 명세(4계층 L0~L3) · node_editor_V0.3.1.html (노드 시퀀스 샘플 에디터; Vercel 배포명 playbook_sequence_dashboard)
+    </div>
+  </main>
+</div>
+
+<script>
+  const links=[...document.querySelectorAll('nav a')];
+  const map=new Map();links.forEach(a=>{const id=a.getAttribute('href').slice(1);const el=document.getElementById(id);if(el)map.set(el,a);});
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove('active'));const a=map.get(e.target);if(a)a.classList.add('active');}});},{rootMargin:'-8% 0px -82% 0px'});
+  map.forEach((a,el)=>obs.observe(el));
+</script>
+</body>
+</html>
