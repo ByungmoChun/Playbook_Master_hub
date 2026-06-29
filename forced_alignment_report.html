@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강제 정렬 도구 비교 검토 보고서 · 음성-텍스트 동기화</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1019; --bg2:#151826; --bg3:#1c2030;
+  --line:#2d3556; --line2:#3a4470;
+  --txt:#e8ebf5; --txt2:#9aa3c4; --txt3:#6b7494;
+  --accent:#5DCAA5; --amber:#EF9F27; --blue:#5b8def; --red:#e0699b;
+  --sans:'Noto Sans KR',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.75;
+  -webkit-font-smoothing:antialiased;font-size:15px}
+.wrap{max-width:920px;margin:0 auto;padding:0 28px}
+
+/* 헤더 */
+header{border-bottom:1px solid var(--line);padding:56px 0 30px;margin-bottom:40px;
+  background:linear-gradient(180deg,rgba(93,202,165,.04),transparent)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px}
+h1{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.25;margin-bottom:8px}
+.sub{font-size:15px;color:var(--txt2);margin-bottom:22px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;color:var(--txt3)}
+.meta b{color:var(--txt2);font-weight:600}
+
+/* 본문 */
+section{margin-bottom:44px}
+h2{font-size:21px;font-weight:800;margin-bottom:16px;padding-bottom:10px;
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+h2 .num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:700}
+h3{font-size:16px;font-weight:700;margin:22px 0 10px;color:var(--txt)}
+p{margin-bottom:13px;color:var(--txt2)}
+p strong,li strong{color:var(--txt);font-weight:700}
+ul,ol{margin:0 0 14px 1.3rem}
+li{margin-bottom:7px;color:var(--txt2)}
+
+/* TL;DR 박스 */
+.tldr{background:var(--bg2);border:1px solid var(--accent);border-radius:14px;
+  padding:22px 24px;margin-bottom:40px}
+.tldr .tt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:12px}
+.tldr p{margin-bottom:9px;color:var(--txt)}
+.tldr p:last-child{margin-bottom:0}
+
+/* 표 */
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+.tbl th{text-align:left;padding:10px 12px;background:var(--bg2);color:var(--txt2);
+  font-weight:700;font-size:12px;border-bottom:1px solid var(--line2)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--txt2);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl b{color:var(--txt)}
+.win{color:var(--accent);font-weight:700}
+.mid{color:var(--amber);font-weight:600}
+.low{color:var(--txt3)}
+
+/* 카드 */
+.cards{display:grid;grid-template-columns:1fr;gap:14px;margin:18px 0}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card .ct{font-size:15px;font-weight:800;margin-bottom:3px;display:flex;align-items:center;gap:9px}
+.card .cb{font-size:12px;color:var(--txt3);margin-bottom:11px}
+.card .tag{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:6px;margin-left:auto}
+.tag-best{background:rgba(93,202,165,.16);color:var(--accent)}
+.tag-fast{background:rgba(91,141,239,.16);color:var(--blue)}
+.tag-new{background:rgba(224,105,155,.16);color:var(--red)}
+.card ul{margin-bottom:0;margin-top:6px}
+.card li{font-size:13px}
+
+/* 추천 박스 */
+.rec{background:linear-gradient(135deg,rgba(93,202,165,.08),rgba(91,141,239,.05));
+  border:1px solid var(--accent);border-radius:14px;padding:22px 24px;margin:20px 0}
+.rec .rt{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px;
+  text-transform:uppercase;letter-spacing:.05em}
+.rec ol{margin-top:8px}
+
+/* 인용 */
+.note{background:var(--bg2);border-left:3px solid var(--blue);border-radius:0 10px 10px 0;
+  padding:13px 18px;margin:16px 0;font-size:13.5px;color:var(--txt2)}
+.note b{color:var(--txt)}
+
+/* 출처 */
+.src{font-size:12.5px;color:var(--txt3)}
+.src a{color:var(--blue);text-decoration:none;word-break:break-all}
+.src a:hover{text-decoration:underline}
+.src li{margin-bottom:9px}
+
+footer{border-top:1px solid var(--line);padding:28px 0 60px;margin-top:50px;
+  font-size:12px;color:var(--txt3);text-align:center}
+code{font-family:var(--mono);font-size:.88em;background:var(--bg3);padding:1px 6px;
+  border-radius:5px;color:var(--accent)}
+@media(max-width:560px){h1{font-size:24px}.wrap{padding:0 18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">기술 검토 보고서 · Technical Review</div>
+    <h1>음성 강제 정렬(Forced Alignment) 도구 비교</h1>
+    <div class="sub">음성-텍스트 동기화(가라오케 리딩) 엔진 선택을 위한 검토 — 메이커 V2 플레이북 에디터</div>
+    <div class="meta">
+      <span><b>문서</b> 기획서 6.3·7.7 부속 검토 자료</span>
+      <span><b>작성</b> 2026-06-26</span>
+      <span><b>대상</b> SuperStory / Playtoon Tech Division</span>
+      <span><b>관련 플래그</b> ⑩ 강제 정렬 엔진 선택</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="tldr">
+    <div class="tt">요약 (TL;DR)</div>
+    <p>① 정확도 1위는 여전히 <b>MFA(Montreal Forced Aligner)</b> — 신경망 방식(WhisperX 등)보다 단어 경계가 정확하고, <b>한국어를 공식 모델·사전으로 지원</b>한다.</p>
+    <p>② 우리 워크플로는 실시간이 아니라 <b>저작 시점 1회 오프라인 정렬</b>이고, 아동 학습이라 <b>정확도가 최우선</b> — MFA의 강점이 정확히 부합한다.</p>
+    <p>③ 권장: <b>WhisperX로 빠른 PoC → MFA로 품질 표준 전환</b>(2단계). 결과 포맷이 <code>[{word,startMs,endMs}]</code>로 동일해 엔진 교체가 자유롭다.</p>
+  </div>
+
+  <section>
+    <h2><span class="num">1</span> 배경 — 우리가 풀려는 문제</h2>
+    <p>아동 교육 콘텐츠에서 보이스(성우 녹음·AI 성우)가 읽는 속도에 맞춰 <strong>지금 읽는 단어를 색으로 강조</strong>하는 가라오케 리딩이 목표다. TTS를 쓰지 않기로 했으므로, 완성된 음성 파일에는 "어느 단어가 몇 초에 나오는지" 정보가 없다. 이 <strong>단어별 타임스탬프를 만들어내는 것</strong>이 강제 정렬이며, 본 보고서는 그 도구를 비교한다.</p>
+    <div class="note">우리는 음성인식(STT)이 필요 없다. 텍스트는 작가가 이미 갖고 있으므로 <b>"음성 ↔ 주어진 텍스트"의 정렬</b>만 필요하다(순수 forced alignment). 이 점이 도구 선택에 영향을 준다 — STT가 본업인 도구는 약간 과하다.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> 큰 그림 — 두 진영</h2>
+    <p>강제 정렬은 <strong>전통 방식(HMM-GMM, Kaldi 기반)</strong>과 <strong>신경망 방식(neural ASR 기반)</strong>으로 갈린다. 2024~2026년 여러 벤치마크의 결론은 일관된다 — 신경망이 더 빠르고 다루기 쉽지만, <strong>순수 타임스탬프 정확도는 전통 방식 MFA가 여전히 앞선다.</strong> 한 직접 비교 연구는 MFA가 WhisperX·MMS를 모두 앞섰고 이것이 최신 ASR 시스템의 약점을 드러낸다고 결론지었다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> 도구별 특성</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="ct">① Montreal Forced Aligner (MFA)<span class="tag tag-best">정확도 1위</span></div>
+        <div class="cb">전통 HMM-GMM · Kaldi 기반 · 2016 출시, 연구·산업 표준</div>
+        <ul>
+          <li><b>정확도:</b> MFA 3.0은 영어·일본어·한국어에서 평균 경계 오차 15ms 이하 — SOTA 또는 근접.</li>
+          <li><b>한국어:</b> 공식 음향 모델·발음 사전 배포(dictionary v3.0.0). 한국어 TTS 학습의 사실상 표준.</li>
+          <li><b>본업이 정렬:</b> "텍스트 주어진 정렬"이 정확히 본업 — 우리 용도와 일치.</li>
+          <li class="low"><b>단점:</b> Kaldi 셋업이 무겁고, 발음 사전 의존, CPU 처리라 느림.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ct">② WhisperX<span class="tag tag-fast">편의·속도</span></div>
+        <div class="cb">신경망 · Whisper + wav2vec2 음소 정렬 · Apache 2.0</div>
+        <ul>
+          <li><b>정확도:</b> 100ms 미만 — 자막의 가라오케식 단어 하이라이트에 충분한 수준(공식 문서가 직접 언급).</li>
+          <li><b>편의:</b> 음성인식+정렬+화자분리가 한 파이프라인. API로 감싸기 쉬움.</li>
+          <li><b>다국어:</b> en·fr·de·es·it 기본, 그 외는 Hugging Face 모델로. <b>한국어는 기본 내장이 아니라 HF 모델을 따로 붙여 검증 필요.</b></li>
+          <li class="low"><b>단점:</b> MFA 대비 단어 경계가 어긋난다는 보고. 숫자 정규화로 정렬 누락, 겹침 음성 약함.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ct">③ 신규 도구 (2025~2026)<span class="tag tag-new">신흥</span></div>
+        <div class="cb">BFA · easytranscriber · CrisperWhisper · NeMo(NFA) · MMS · Charsiu 등</div>
+        <ul>
+          <li><b>BFA:</b> MFA보다 최대 240배 빠름 — 실시간보다 빠른 정렬, 인터랙티브 응용에 유망.</li>
+          <li><b>easytranscriber(스웨덴 국립도서관):</b> GPU 가속으로 WhisperX보다 35~102% 빠름, 정확한 단어 타임스탬프. 대량 처리 강점.</li>
+          <li class="low"><b>주의:</b> 속도 이점은 크지만, <b>정확도로 MFA를 명확히 넘었다는 합의는 아직 없음.</b> 현재 벤치마크 기준선은 여전히 MFA.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> 언어별 정확도 요약</h2>
+    <table class="tbl">
+      <thead><tr><th style="width:18%">언어</th><th style="width:27%">MFA</th><th style="width:27%">WhisperX</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td><b>영어</b></td><td class="win">최상 (15ms↓)</td><td class="mid">양호 (기본 지원)</td><td>둘 다 강함</td></tr>
+        <tr><td><b>일본어</b></td><td class="win">최상 (3.0 SOTA)</td><td class="mid">HF 모델 필요</td><td>MFA 우위</td></tr>
+        <tr><td><b>한국어</b></td><td class="win">최상 (공식 모델·사전)</td><td class="low">HF 모델 별도·검증</td><td><b>MFA 명확히 우위</b></td></tr>
+        <tr><td><b>기타 다국어</b></td><td class="mid">모델 있는 언어만</td><td class="win">다수 HF 지원</td><td>커버리지는 WhisperX 넓음</td></tr>
+      </tbody>
+    </table>
+    <p class="src" style="margin-top:4px">※ 우리 1차 콘텐츠는 한국어이므로 <b>한국어 행이 결정적</b>이다. 향후 다국어 확장 시 커버리지(WhisperX)도 고려 대상.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4-B</span> 글로벌 확장용 — 지원 언어 매트릭스</h2>
+    <p>글로벌 버전을 대비해 두 엔진의 <strong>공식 지원 언어</strong>를 정리한다. 핵심 구분은 <b>"공식 모델이 바로 있는 언어"</b>와 <b>"모델을 직접 붙여야 하는 언어"</b>다.</p>
+
+    <h3>MFA — 공식 음향 모델 보유 언어</h3>
+    <p>MFA Models 저장소에 사전 학습 음향 모델이 정식 배포된 주요 언어다. 이 목록은 <b>품질 검증된 모델이 바로 쓰이는</b> 언어이며, 그 외 언어도 직접 학습(train)으로 추가 가능하다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:22%">권역</th><th>공식 모델 보유 언어</th></tr></thead>
+      <tbody>
+        <tr><td><b>동아시아</b></td><td><span class="win">한국어</span>, 일본어, 표준중국어(Mandarin), 광둥어(Yue), 베트남어, 태국어</td></tr>
+        <tr><td><b>유럽 (서)</b></td><td>영어, 프랑스어, 독일어, 스페인어, 포르투갈어, 이탈리아어*, 네덜란드어*, 스웨덴어</td></tr>
+        <tr><td><b>유럽 (동·기타)</b></td><td>러시아어, 우크라이나어, 폴란드어, 체코어, 불가리아어, 크로아티아어, 세르보크로아티아어, 터키어</td></tr>
+        <tr><td><b>남아시아·기타</b></td><td>힌디어, 우르두어*, 타밀어*, 스와힐리어, 하우사어</td></tr>
+      </tbody>
+    </table>
+    <p class="src" style="margin-top:2px">* 표시는 G2P/사전 또는 학습 레시피로 지원되나 버전에 따라 모델 성숙도 차이가 있는 언어. MFA는 <b>g2p 모델로 신규 언어 사전을 생성</b>하고 직접 학습할 수 있어, 위 목록에 없어도 데이터만 있으면 확장 가능하다. 한국어는 음절(<code>korean_mfa</code>)·자모(<code>korean_jamo_mfa</code>) 두 방식 모두 제공.</p>
+
+    <h3>WhisperX — 기본 정렬 모델 내장 언어</h3>
+    <p>WhisperX는 언어 코드만 주면 <b>아래 언어는 정렬 모델이 자동 선택</b>된다. 목록에 없는 언어는 Hugging Face에서 wav2vec2 음소 모델을 찾아 직접 지정·검증해야 한다.</p>
+    <table class="tbl">
+      <thead><tr><th style="width:30%">분류</th><th>언어</th></tr></thead>
+      <tbody>
+        <tr><td><b>torchaudio 내장 (최우선)</b></td><td>영어(en), 프랑스어(fr), 독일어(de), 스페인어(es), 이탈리아어(it)</td></tr>
+        <tr><td><b>HF 기본 제공</b></td><td>일본어(ja), 중국어(zh), 네덜란드어(nl), 우크라이나어(uk), 포르투갈어(pt), 아랍어(ar), 체코어(cs), 러시아어(ru), 폴란드어(pl), 헝가리어(hu), 핀란드어(fi), 페르시아어(fa), 그리스어(el), 터키어(tr), 히브리어(he), 카탈루냐어(ca), <span class="win">한국어(ko)</span>, 우르두어(ur), 텔루구어(te), 힌디어(hi), 베트남어(vi)</td></tr>
+        <tr><td><b>그 외</b></td><td class="low">HF에서 wav2vec2 모델 직접 탐색·연결 필요 (Whisper 전사 자체는 ~100개 언어 지원)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>글로벌 전략 관점:</b> ① <b>주력 시장 언어(한·영·일·중·스페인·프랑스 등)</b>는 두 엔진 모두 공식 지원 — 어느 쪽이든 즉시 가능. ② MFA는 <b>모델 성숙도(특히 동아시아)</b>가 높고, WhisperX는 <b>"코드만 주면 동작"하는 편의</b>가 강점. ③ 두 엔진 모두 <b>신규 언어를 추가할 수 있는 경로</b>(MFA=직접 학습, WhisperX=HF 모델 연결)가 있어, 시장 확장 시 막히지 않는다.
+    </div>
+    <p class="src">※ 언어 목록은 2026-06 기준 두 엔진의 공식 저장소·문서를 종합한 것이며, 버전 업데이트로 추가될 수 있다. 실제 출시 언어 확정 시 해당 언어 모델의 최신 정확도를 개별 검증할 것.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> 우리 프로젝트 관점 분석</h2>
+    <p>핵심 판단 기준 3가지로 본다:</p>
+    <table class="tbl">
+      <thead><tr><th style="width:24%">기준</th><th style="width:24%">우선순위</th><th>승자 / 근거</th></tr></thead>
+      <tbody>
+        <tr><td><b>정확도</b></td><td class="win">최우선 (아동 학습)</td><td><b>MFA</b> — 글자 배우는 아이에겐 단어 하이라이트가 정확해야. 한국어 공식 지원도 결정적.</td></tr>
+        <tr><td><b>개발·운영 편의</b></td><td class="mid">중간</td><td><b>WhisperX</b> — API로 감싸기 쉬움. 단 한국어는 HF 모델 검증 필요.</td></tr>
+        <tr><td><b>속도</b></td><td class="low">낮음</td><td>신규 도구(BFA 등). <b>단, 우리는 실시간 불필요</b> — 저작 시점 1회 오프라인 배치라 속도는 덜 중요.</td></tr>
+      </tbody>
+    </table>
+    <div class="note">우리 워크플로: <b>작가 저작 시 음성+텍스트로 1회 정렬 → 타임스탬프 저장 → 런타임은 저장값만 재생.</b> 즉 실시간이 아니라 <b>오프라인 배치 정렬</b>이고 정확도가 최우선이다. 이 조건에서 MFA의 단점(느림)은 문제가 되지 않는다.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> 권장안</h2>
+    <div class="rec">
+      <div class="rt">✓ 2단계 전략 — "표준 + 옵션" (획순 철학과 동일)</div>
+      <ol>
+        <li><b>개발 PoC 단계:</b> WhisperX로 빠르게 프로토타입 — 붙이기 쉬워 가라오케 동작을 신속 검증.</li>
+        <li><b>품질 표준:</b> MFA로 전환 — 한국어 정확도로 아동 교육 품질 확보. 1차 콘텐츠(한국어)의 표준 엔진.</li>
+        <li><b>옵션·미래:</b> 다국어 확장 시 WhisperX 커버리지, 실시간 요구 발생 시 BFA·easytranscriber 재평가.</li>
+      </ol>
+      <p style="margin-top:12px;margin-bottom:0;color:var(--txt2);font-size:13.5px">어느 엔진이든 결과는 <code>[{word, startMs, endMs}]</code> 단일 포맷으로 통일되므로, 엔진을 바꿔도 가라오케 재생부와 작가 저작 UI는 그대로다. 엔진은 교체 가능한 부품일 뿐이다.</p>
+    </div>
+    <h3>공통 전제 — 자동 + 보정은 한 세트</h3>
+    <p>어떤 엔진을 쓰든 자동 정렬은 100%가 아니다(한국어 조사·띄어쓰기, 감정 연기 늘임·쉼, 배경음, 숫자·고유명사에서 어긋남). 아동 학습은 정확도가 생명이므로 <strong>자동 정렬 후 작가가 어긋난 구간만 보정</strong>하는 단계가 필수다. 이는 획순 저작의 "자동 생성 → 틀린 것만 검수"와 동일한 패턴이다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> 결론</h2>
+    <p><strong>한국어 아동 교육 가라오케 리딩의 품질 표준 엔진으로 MFA를 권장</strong>한다. 정확도·한국어 공식 지원·"텍스트 주어진 정렬"이라는 본업이 모두 우리 요구에 부합하며, 우리가 실시간이 아닌 오프라인 배치라 MFA의 약점(속도)은 무력화된다. 개발 초기 검증은 WhisperX로 빠르게 진행하되, 출시 품질은 MFA로 맞춘다. 알고리즘 자체는 기존 오픈소스 연동이며 신규 발명이 아니므로, 개발은 "엔진을 파이프라인에 붙이고 결과를 단일 포맷으로 정리 + 보정 UI 구현" 범위다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span> 참고 출처</h2>
+    <ul class="src">
+      <li>Montreal Forced Aligner and the state of speech-to-text alignment in 2026 (MFA 3.0, 영·일·한 15ms↓ SOTA 평가) — <a href="https://arxiv.org/html/2606.18466">arxiv.org/html/2606.18466</a></li>
+      <li>Tradition or Innovation: A Comparison of Modern ASR Methods for Forced Alignment (MFA vs WhisperX·MMS) — <a href="https://arxiv.org/html/2406.19363v1">arxiv.org/html/2406.19363v1</a></li>
+      <li>WhisperX 단어 타임스탬프 정확도 이슈 (MFA 대비 어긋남 보고) — <a href="https://github.com/m-bain/whisperX/issues/1247">github.com/m-bain/whisperX/issues/1247</a></li>
+      <li>WhisperX 공식 저장소 (다국어 지원, wav2vec2 정렬, 가라오케 하이라이트) — <a href="https://github.com/m-bain/whisperX">github.com/m-bain/whisperX</a></li>
+      <li>BFA: Real-time Multilingual TTS Forced Alignment (MFA 대비 240× 속도) — <a href="https://arxiv.org/html/2509.23147v1">arxiv.org/html/2509.23147v1</a></li>
+      <li>easytranscriber (GPU 가속, WhisperX 대비 35~102% 빠름) — <a href="https://kb-labb.github.io/posts/2026-02-26-easytranscriber/">kb-labb.github.io · easytranscriber</a></li>
+      <li>Korean MFA dictionary / acoustic model (한국어 공식 모델) — <a href="https://mfa-models.readthedocs.io/en/latest/dictionary/Korean/Korean%20MFA%20dictionary%20v3_0_0.html">mfa-models.readthedocs.io · Korean</a></li>
+      <li>MFA Models 음향 모델 인덱스 / 학습 언어 목록 (지원 언어 매트릭스 근거) — <a href="https://github.com/MontrealCorpusTools/mfa-models">github.com/MontrealCorpusTools/mfa-models</a>, <a href="https://mfa-models.readthedocs.io/en/latest/acoustic/index.html">acoustic index</a></li>
+      <li>WhisperX 정렬 모델 기본 언어 목록 (alignment.py DEFAULT_ALIGN_MODELS) — <a href="https://github.com/m-bain/whisperX/blob/main/whisperx/alignment.py">github.com/m-bain/whisperX · alignment.py</a></li>
+    </ul>
+    <p class="src" style="margin-top:14px">※ 본 보고서는 2026-06-26 웹 검색 결과를 종합한 것이다. 강제 정렬은 빠르게 발전하는 분야이므로, 실제 채택 직전 최신 벤치마크를 재확인할 것을 권한다.</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">강제 정렬 도구 비교 검토 보고서 · 기획서 6.3·7.7 부속 자료 · 2026-06-26 · SuperStory / Playtoon Tech Division</div>
+</footer>
+</body>
+</html>

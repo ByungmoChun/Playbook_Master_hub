@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>플레이북 노드 에디터 · book_node_editor V0.5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   플레이북 노드 에디터 (book_node_editor) V0.5.0
+   메이커 V2 플레이북 에디터 통합 기획서 확정본 반영
+   - 듀얼 모드: 카드 저작(비개발자) ↔ 펼쳐보기(원시 노드/개발자)
+   - 카드 3종(조건/결과/이동) + 결과 카드 2층 7항목
+   - Condition → State+Action → GoToScene  1:1 대응 시각화
+   ============================================================ */
+
+:root{
+  /* 종이·동화책 세계관에서 가져온 팔레트 */
+  --paper:#f4efe4;        /* 책 종이 바탕 */
+  --paper-2:#ece4d3;      /* 종이 음영 */
+  --ink:#2b2724;          /* 잉크(본문) */
+  --ink-2:#6b6358;        /* 흐린 잉크 */
+  --ink-3:#9b9284;        /* 더 흐린 */
+  --line:#d8cfbd;         /* 괘선 */
+  --line-2:#c4b8a0;
+
+  /* 카드 3종 — 동화책 책갈피 색 */
+  --cond:#c6883f;  --cond-bg:#f6ecd9;  --cond-bd:#e3c489;   /* 조건=황토 */
+  --res:#7a9b6e;   --res-bg:#e9f0e3;   --res-bd:#bcd2ac;    /* 결과=숲 */
+  --move:#6b8cae;  --move-bg:#e3ecf4;  --move-bd:#b3cae0;   /* 이동=하늘 */
+  --predict:#a06a9c; --predict-bg:#f0e6ef; --predict-bd:#d6bcd3; /* 예측=자주 */
+
+  /* 원시 노드 6종 (펼쳐보기) */
+  --n-trig:#10b981;  --n-trig-bg:#e7f7f1;
+  --n-cond:#d9911f;  --n-cond-bg:#fbf0db;
+  --n-state:#3b82f6; --n-state-bg:#e6effd;
+  --n-act:#a855f7;   --n-act-bg:#f2e9fc;
+  --n-delay:#7d8aa0; --n-delay-bg:#edf0f5;
+  --n-par:#e0699b;   --n-par-bg:#fbe7f1;
+
+  --shadow:0 1px 2px rgba(43,39,36,.06), 0 8px 24px rgba(43,39,36,.08);
+  --shadow-lg:0 4px 12px rgba(43,39,36,.12), 0 20px 48px rgba(43,39,36,.16);
+  --sans:'Noto Sans KR',sans-serif;
+  --serif:'Gowun Batang',serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:14px;
+}
+
+/* 다크 모드 — 밤에 읽는 책 */
+body.dark{
+  --paper:#1c1a17;  --paper-2:#272320;  --ink:#ece6da;  --ink-2:#a8a094;
+  --ink-3:#766f63;  --line:#3a3530;  --line-2:#4a443d;
+  --cond-bg:#34280f; --res-bg:#1e2a18; --move-bg:#15222e; --predict-bg:#2a1a28;
+  --n-trig-bg:#0c2a22; --n-cond-bg:#2e2208; --n-state-bg:#0e2038;
+  --n-act-bg:#22103a; --n-delay-bg:#1c2029; --n-par-bg:#2c0f1f;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.4);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.4), 0 20px 48px rgba(0,0,0,.55);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:var(--sans); background:var(--paper); color:var(--ink);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+  transition:background .3s,color .3s;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+
+/* ── 레이아웃 ───────────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100vh}
+
+/* 상단바 */
+#topbar{
+  height:58px; flex:0 0 58px; display:flex; align-items:center; gap:14px;
+  padding:0 18px; background:var(--paper);
+  border-bottom:1px solid var(--line); position:relative; z-index:30;
+}
+.brand{display:flex;align-items:baseline;gap:9px;user-select:none}
+.brand .mark{
+  font-family:var(--serif); font-weight:700; font-size:20px; color:var(--ink);
+  letter-spacing:-.01em;
+}
+.brand .mark b{color:var(--res)}
+.brand .ver{
+  font-family:var(--mono); font-size:10px; color:var(--ink-3);
+  border:1px solid var(--line-2); border-radius:5px; padding:1px 5px;
+}
+.tb-spacer{flex:1}
+
+/* 모드 토글 — 책갈피 탭 */
+.mode-switch{
+  display:flex; background:var(--paper-2); border-radius:11px; padding:3px;
+  border:1px solid var(--line);
+}
+.mode-switch button{
+  font-size:12.5px; font-weight:700; padding:7px 16px; border-radius:8px;
+  color:var(--ink-2); display:flex; align-items:center; gap:6px; transition:all .18s;
+}
+.mode-switch button .ic{font-size:14px}
+.mode-switch button.on{
+  background:var(--paper); color:var(--ink); box-shadow:var(--shadow);
+}
+.mode-switch button.on[data-mode="card"]{color:var(--res)}
+.mode-switch button.on[data-mode="node"]{color:var(--n-state)}
+
+.tb-btn{
+  font-size:12px; font-weight:500; color:var(--ink-2); padding:7px 11px;
+  border-radius:8px; border:1px solid var(--line); display:flex; align-items:center; gap:5px;
+  transition:all .15s; background:var(--paper);
+}
+.tb-btn:hover{border-color:var(--line-2); color:var(--ink)}
+.tb-btn.primary{background:var(--res); color:#fff; border-color:var(--res)}
+.tb-btn.primary:hover{filter:brightness(1.06)}
+.tb-icon{
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+  display:grid;place-items:center;font-size:15px;color:var(--ink-2);
+  background:var(--paper); transition:all .15s;
+}
+.tb-icon:hover{border-color:var(--line-2);color:var(--ink)}
+.tb-icon.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.scene-field{display:flex;align-items:center;gap:7px}
+.scene-field label{font-size:11px;color:var(--ink-3);font-weight:500}
+#scene-id{
+  font-family:var(--mono); font-size:12px; background:var(--paper-2);
+  border:1px solid var(--line); border-radius:7px; padding:5px 9px; color:var(--ink);
+  width:130px;
+}
+#scene-id:focus{outline:none;border-color:var(--res)}
+
+/* 본문 영역 */
+#body{flex:1;display:flex;min-height:0;position:relative}
+
+/* ============================================================
+   왼쪽 팔레트
+   ============================================================ */
+#palette{
+  flex:0 0 230px; background:var(--paper); border-right:1px solid var(--line);
+  overflow-y:auto; padding:16px 14px; z-index:20;
+}
+.pal-group{margin-bottom:22px}
+.pal-title{
+  font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink-3); margin-bottom:10px; display:flex;align-items:center;gap:6px;
+}
+.pal-title .dot{width:6px;height:6px;border-radius:50%}
+
+/* 카드 팔레트 아이템 */
+.pal-card{
+  border:1.5px solid var(--line); border-radius:11px; padding:11px 12px; margin-bottom:9px;
+  cursor:grab; transition:all .15s; background:var(--paper); position:relative; user-select:none;
+}
+.pal-card:hover{transform:translateY(-1px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.pal-card:active{cursor:grabbing}
+.pal-card .pc-top{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.pal-card .pc-ic{
+  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;
+  font-size:13px;flex:0 0 24px;
+}
+.pal-card .pc-name{font-size:13px;font-weight:700}
+.pal-card .pc-q{font-size:11px;color:var(--ink-2);line-height:1.5;padding-left:32px}
+.pal-card[data-card="condition"]{border-left:3px solid var(--cond)}
+.pal-card[data-card="condition"] .pc-ic{background:var(--cond-bg);color:var(--cond)}
+.pal-card[data-card="result"]{border-left:3px solid var(--res)}
+.pal-card[data-card="result"] .pc-ic{background:var(--res-bg);color:var(--res)}
+.pal-card[data-card="move"]{border-left:3px solid var(--move)}
+.pal-card[data-card="move"] .pc-ic{background:var(--move-bg);color:var(--move)}
+.pal-card[data-card="predict"]{border-left:3px solid var(--predict)}
+.pal-card[data-card="predict"] .pc-ic{background:var(--predict-bg);color:var(--predict)}
+.pal-card[data-card="verify"]{border-left:3px solid var(--predict)}
+.pal-card[data-card="verify"] .pc-ic{background:var(--predict-bg);color:var(--predict)}
+
+/* 노드 팔레트 아이템 (펼쳐보기) */
+.pal-node{
+  display:flex;align-items:center;gap:9px; border:1.5px solid var(--line);
+  border-radius:9px; padding:9px 11px; margin-bottom:7px; cursor:grab;
+  transition:all .15s; background:var(--paper); user-select:none;
+}
+.pal-node:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.pal-node:active{cursor:grabbing}
+.pal-node .pn-ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;flex:0 0 22px}
+.pal-node .pn-name{font-size:12px;font-weight:600}
+.pal-node .pn-en{font-family:var(--mono);font-size:9px;color:var(--ink-3)}
+.pal-node[data-node="trigger"] .pn-ic{background:var(--n-trig-bg);color:var(--n-trig)}
+.pal-node[data-node="condition"] .pn-ic{background:var(--n-cond-bg);color:var(--n-cond)}
+.pal-node[data-node="state"] .pn-ic{background:var(--n-state-bg);color:var(--n-state)}
+.pal-node[data-node="action"] .pn-ic{background:var(--n-act-bg);color:var(--n-act)}
+.pal-node[data-node="delay"] .pn-ic{background:var(--n-delay-bg);color:var(--n-delay)}
+.pal-node[data-node="parallel"] .pn-ic{background:var(--n-par-bg);color:var(--n-par)}
+
+.pal-hint{
+  font-size:10.5px;color:var(--ink-3);line-height:1.6;
+  background:var(--paper-2);border-radius:9px;padding:10px 11px;border:1px solid var(--line);
+}
+
+/* ============================================================
+   중앙 캔버스
+   ============================================================ */
+#stage{flex:1;position:relative;overflow:hidden;min-width:0}
+
+/* ── 카드 모드 캔버스 ── */
+#card-canvas{
+  position:absolute;inset:0;overflow:auto;
+  background:
+    radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-size:26px 26px;
+}
+#card-flow{padding:40px;min-width:max-content;min-height:100%}
+
+/* 분기 행 = 한 갈래 = 세 칸(조건/결과/이동) */
+.branch-row{
+  display:flex;align-items:stretch;gap:0;margin-bottom:22px;
+  position:relative;width:max-content;
+}
+.branch-label{
+  flex:0 0 116px; display:flex;flex-direction:column;justify-content:center;
+  padding:8px 14px 8px 10px;margin:-8px 0 -8px -10px;border-radius:10px;
+  cursor:pointer;transition:background .12s;position:relative;
+}
+.branch-label:hover{background:var(--paper-2)}
+.branch-label.sel{background:var(--res-bg);box-shadow:inset 0 0 0 1.5px var(--res)}
+.branch-label .bl-edit{
+  font-size:9.5px;color:var(--res);margin-top:5px;opacity:0;transition:opacity .12s;font-weight:600;
+}
+.branch-label:hover .bl-edit,.branch-label.sel .bl-edit{opacity:1}
+.branch-label .bl-tag{
+  font-family:var(--mono);font-size:10px;color:var(--ink-3);
+  background:var(--paper-2);border:1px solid var(--line);border-radius:6px;
+  padding:2px 7px;align-self:flex-start;margin-bottom:5px;
+}
+.branch-label .bl-name{
+  font-size:13px;font-weight:700;color:var(--ink);line-height:1.35;
+}
+.branch-label .bl-trigger{
+  font-size:10.5px;color:var(--ink-2);margin-top:3px;
+}
+
+.card-slots{display:flex;align-items:center;gap:13px}
+
+/* 슬롯 사이 화살표 */
+.slot-arrow{
+  font-size:18px;color:var(--ink-3);flex:0 0 auto;user-select:none;
+}
+
+/* ── 카드 ── */
+.card{
+  width:212px; min-height:96px; border-radius:var(--r); background:var(--paper);
+  border:1.5px solid var(--line); box-shadow:var(--shadow); position:relative;
+  transition:transform .15s, box-shadow .15s; cursor:default;
+}
+.card.selected{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.card .card-hd{
+  display:flex;align-items:center;gap:8px;padding:10px 12px 8px;
+  border-bottom:1px solid var(--line);
+}
+.card .card-ic{
+  width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:13px;flex:0 0 24px;
+}
+.card .card-title{font-size:13px;font-weight:700;flex:1;line-height:1.2}
+.card .card-q{font-size:10px;color:var(--ink-3);font-weight:500}
+.card .card-bd{padding:10px 12px}
+.card .card-x{
+  width:18px;height:18px;border-radius:5px;font-size:11px;color:var(--ink-3);
+  display:grid;place-items:center;opacity:0;transition:opacity .15s;
+}
+.card:hover .card-x{opacity:1}
+.card .card-x:hover{background:var(--paper-2);color:var(--ink)}
+
+.card[data-type="condition"]{border-top:3px solid var(--cond)}
+.card[data-type="condition"] .card-ic{background:var(--cond-bg);color:var(--cond)}
+.card[data-type="result"]{border-top:3px solid var(--res)}
+.card[data-type="result"] .card-ic{background:var(--res-bg);color:var(--res)}
+.card[data-type="move"]{border-top:3px solid var(--move)}
+.card[data-type="move"] .card-ic{background:var(--move-bg);color:var(--move)}
+.card[data-type="predict"]{border-top:3px solid var(--predict)}
+.card[data-type="predict"] .card-ic{background:var(--predict-bg);color:var(--predict)}
+.card[data-type="verify"]{border-top:3px solid var(--predict)}
+.card[data-type="verify"] .card-ic{background:var(--predict-bg);color:var(--predict)}
+
+/* 조건식 미리보기 */
+.cond-line{
+  font-family:var(--mono);font-size:11px;color:var(--ink);
+  background:var(--paper-2);border-radius:7px;padding:6px 9px;line-height:1.5;
+}
+.cond-plain{font-size:11px;color:var(--ink-2);margin-top:6px;font-style:italic}
+.cond-add{
+  font-size:10.5px;color:var(--cond);font-weight:600;margin-top:7px;
+  display:flex;align-items:center;gap:4px;cursor:pointer;
+}
+.cond-add:hover{text-decoration:underline}
+.cond-warn{
+  font-size:10px;color:var(--cond);background:var(--cond-bg);border-radius:6px;
+  padding:5px 8px;margin-top:7px;line-height:1.5;
+}
+
+/* 결과 카드 2층 항목 */
+.res-items{display:flex;flex-direction:column;gap:5px}
+.res-item{
+  display:flex;align-items:center;gap:7px;font-size:11px;
+  padding:5px 8px;border-radius:7px;background:var(--paper-2);
+  position:relative;
+}
+.res-item .ri-ic{font-size:12px;flex:0 0 auto}
+.res-item .ri-txt{flex:1;line-height:1.3}
+.res-item .ri-txt b{font-weight:700}
+.res-item .ri-node{
+  font-family:var(--mono);font-size:8px;color:var(--ink-3);
+  border:1px solid var(--line);border-radius:4px;padding:1px 4px;
+}
+.res-item .ri-x{font-size:10px;color:var(--ink-3);opacity:0;cursor:pointer}
+.res-item:hover .ri-x{opacity:1}
+.res-add{
+  font-size:10.5px;color:var(--res);font-weight:600;margin-top:4px;
+  display:flex;align-items:center;gap:4px;cursor:pointer;padding:4px 2px;
+}
+.res-add:hover{text-decoration:underline}
+.res-layer-tag{
+  position:absolute;top:8px;right:34px;font-family:var(--mono);font-size:8px;
+  color:var(--res);background:var(--res-bg);border-radius:4px;padding:1px 5px;
+}
+
+/* 공유 카드 뱃지 */
+.share-badge{
+  position:absolute;top:-8px;left:10px;font-size:9px;font-weight:700;
+  color:#fff;background:var(--res);border-radius:5px;padding:2px 7px;
+  display:flex;align-items:center;gap:3px;
+}
+
+/* 펼쳐보기 버튼 (카드 → 노드) */
+.expand-btn{
+  position:absolute;bottom:-11px;right:12px;font-size:9.5px;font-weight:700;
+  color:var(--n-state);background:var(--paper);border:1.5px solid var(--n-state);
+  border-radius:8px;padding:3px 9px;display:flex;align-items:center;gap:4px;
+  box-shadow:var(--shadow);transition:all .15s;
+}
+.expand-btn:hover{background:var(--n-state);color:#fff}
+
+/* 이동 카드 옵션 */
+.move-opt{
+  display:flex;align-items:center;gap:7px;font-size:11px;
+  padding:6px 9px;border-radius:7px;background:var(--paper-2);
+}
+.move-opt .mo-ic{font-size:12px}
+
+/* 빈 슬롯 (드롭 대상) */
+.slot-empty{
+  width:212px;min-height:96px;border:1.5px dashed var(--line-2);border-radius:var(--r);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  color:var(--ink-3);font-size:11.5px;transition:all .15s;background:transparent;
+}
+.slot-empty.drag-over{border-color:var(--res);background:var(--res-bg);color:var(--res)}
+.slot-empty .se-plus{font-size:20px;opacity:.6}
+.slot-empty.optional{opacity:.6}
+
+/* 새 분기 추가 */
+.add-branch{
+  margin:8px 0 0 130px; font-size:12px;font-weight:600;color:var(--ink-2);
+  border:1.5px dashed var(--line-2);border-radius:11px;padding:11px 18px;
+  display:inline-flex;align-items:center;gap:7px;transition:all .15s;
+}
+.add-branch:hover{border-color:var(--res);color:var(--res)}
+
+/* 예측-되짚기 점선 연결 */
+#predict-links{position:absolute;inset:0;pointer-events:none;z-index:1}
+
+/* ── 노드 모드 캔버스 ── */
+#node-canvas{
+  position:absolute;inset:0;overflow:hidden;display:none;
+  background:
+    radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-size:24px 24px; cursor:default;
+}
+body.node-mode #card-canvas{display:none}
+body.node-mode #node-canvas{display:block}
+
+#node-inner{position:absolute;top:0;left:0;transform-origin:0 0}
+#edges{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:1}
+#node-inner .node{z-index:2}
+
+.node{
+  position:absolute;width:220px;border-radius:11px;background:var(--paper);
+  border:1.5px solid var(--line);box-shadow:var(--shadow);z-index:2;
+  transition:box-shadow .12s;
+}
+.node.selected{box-shadow:var(--shadow-lg);z-index:5}
+.node-hd{
+  display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);
+  cursor:grab;border-radius:10px 10px 0 0;
+}
+.node-hd:active{cursor:grabbing}
+.node-hdicon{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;flex:0 0 20px}
+.node-hdtype{font-size:11.5px;font-weight:700;flex:1}
+.node-x{width:17px;height:17px;border-radius:5px;font-size:10px;color:var(--ink-3);display:grid;place-items:center;opacity:0}
+.node:hover .node-x{opacity:1}
+.node-x:hover{background:var(--paper-2);color:var(--ink)}
+.node-bd{padding:9px 11px;cursor:pointer}
+.node-lbl{font-family:var(--mono);font-size:11px;color:var(--ink);line-height:1.4;word-break:break-all}
+.node-sub{font-size:10px;color:var(--ink-2);margin-top:3px}
+
+.node[data-type="trigger"]{border-top:3px solid var(--n-trig)}
+.node[data-type="trigger"] .node-hdicon{background:var(--n-trig-bg);color:var(--n-trig)}
+.node[data-type="condition"]{border-top:3px solid var(--n-cond)}
+.node[data-type="condition"] .node-hdicon{background:var(--n-cond-bg);color:var(--n-cond)}
+.node[data-type="state"]{border-top:3px solid var(--n-state)}
+.node[data-type="state"] .node-hdicon{background:var(--n-state-bg);color:var(--n-state)}
+.node[data-type="action"]{border-top:3px solid var(--n-act)}
+.node[data-type="action"] .node-hdicon{background:var(--n-act-bg);color:var(--n-act)}
+.node[data-type="delay"]{border-top:3px solid var(--n-delay)}
+.node[data-type="delay"] .node-hdicon{background:var(--n-delay-bg);color:var(--n-delay)}
+.node[data-type="parallel"]{border-top:3px solid var(--n-par)}
+.node[data-type="parallel"] .node-hdicon{background:var(--n-par-bg);color:var(--n-par)}
+
+.port{
+  position:absolute;width:13px;height:13px;border-radius:50%;background:var(--paper);
+  border:2px solid var(--ink-3);cursor:crosshair;z-index:3;transition:transform .1s;
+}
+.port:hover{transform:scale(1.3)}
+.port-in{top:-7px;left:50%;margin-left:-7px}
+.port-out{bottom:-7px;left:50%;margin-left:-7px}
+.port-true{bottom:-7px;left:30%;margin-left:-7px;border-color:var(--res)}
+.port-false{bottom:-7px;left:70%;margin-left:-7px;border-color:var(--cond)}
+.port-par{bottom:-7px;border-color:var(--n-par)}
+
+.node-warn{
+  position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;
+  background:var(--cond);color:#fff;font-size:11px;display:grid;place-items:center;
+  z-index:6;box-shadow:var(--shadow);cursor:help;
+}
+
+/* 펼쳐보기 헤더 (노드 모드에서 어느 카드를 펼쳤는지) */
+#node-context{
+  position:absolute;top:14px;left:14px;z-index:10;
+  background:var(--paper);border:1px solid var(--line);border-radius:10px;
+  padding:9px 14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:11px;
+  max-width:calc(100% - 28px);
+}
+#node-context .nc-back{
+  font-size:11.5px;font-weight:700;color:var(--res);display:flex;align-items:center;gap:5px;
+}
+#node-context .nc-divide{width:1px;height:18px;background:var(--line)}
+#node-context .nc-info{font-size:11.5px;color:var(--ink-2)}
+#node-context .nc-info b{color:var(--ink)}
+#node-context .nc-map{
+  font-family:var(--mono);font-size:9.5px;color:var(--ink-3);
+  background:var(--paper-2);border-radius:5px;padding:2px 7px;
+}
+
+/* ============================================================
+   오른쪽 속성 패널
+   ============================================================ */
+#props{
+  flex:0 0 300px;background:var(--paper);border-left:1px solid var(--line);
+  overflow-y:auto;z-index:20;display:flex;flex-direction:column;
+}
+#props-hd{
+  padding:15px 16px 12px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:9px;flex:0 0 auto;
+}
+#props-hd .ph-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px}
+#props-hd .ph-title{font-size:14px;font-weight:700;flex:1}
+#props-hd .ph-sub{font-size:10.5px;color:var(--ink-3)}
+#props-body{flex:1;padding:16px;overflow-y:auto}
+
+.prop-empty{
+  text-align:center;color:var(--ink-3);font-size:12px;line-height:1.7;
+  padding:40px 18px;
+}
+.prop-empty .pe-ic{font-size:32px;opacity:.4;margin-bottom:10px}
+
+.field{margin-bottom:15px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.field .hint{font-size:10px;color:var(--ink-3);font-weight:400;margin-top:3px;line-height:1.5}
+.field input,.field select,.field textarea{
+  width:100%;font-size:12.5px;background:var(--paper-2);border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px;color:var(--ink);transition:border-color .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--res)}
+.field.mono input{font-family:var(--mono)}
+.field-row{display:flex;gap:8px}
+.field-row .field{flex:1;margin-bottom:0}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.toggle-row .tr-label{font-size:12px;font-weight:600}
+.toggle-row .tr-hint{font-size:10px;color:var(--ink-3);margin-top:2px}
+.switch{width:38px;height:22px;border-radius:11px;background:var(--line-2);position:relative;transition:background .2s;flex:0 0 38px}
+.switch.on{background:var(--res)}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on::after{left:18px}
+
+.prop-section{
+  font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);margin:20px 0 11px;padding-top:16px;border-top:1px solid var(--line);
+}
+.prop-section:first-child{margin-top:0;padding-top:0;border-top:none}
+
+/* 항목 추가 메뉴 */
+.item-menu{display:flex;flex-direction:column;gap:6px}
+.item-menu button{
+  display:flex;align-items:center;gap:9px;font-size:12px;text-align:left;
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;transition:all .15s;
+  background:var(--paper);
+}
+.item-menu button:hover{border-color:var(--res);background:var(--res-bg)}
+.item-menu button .im-ic{font-size:14px;flex:0 0 auto}
+.item-menu button .im-node{margin-left:auto;font-family:var(--mono);font-size:8px;color:var(--ink-3)}
+
+/* 미리보기 패널 (속성 하단) */
+.preview-box{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:10px;
+  padding:12px;margin-top:8px;
+}
+.preview-box .pv-label{font-size:10px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.preview-box .pv-line{font-size:11.5px;color:var(--ink);line-height:1.6}
+.preview-box .pv-line b{color:var(--res)}
+.preview-btn{
+  width:100%;margin-top:10px;font-size:12px;font-weight:700;color:#fff;background:var(--ink);
+  border-radius:8px;padding:9px;display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:filter .15s;
+}
+.preview-btn:hover{filter:brightness(1.15)}
+
+/* ============================================================
+   하단 상태바
+   ============================================================ */
+#statusbar{
+  height:30px;flex:0 0 30px;display:flex;align-items:center;gap:16px;padding:0 16px;
+  background:var(--paper);border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-3);
+  font-family:var(--mono);
+}
+#statusbar .sb-item{display:flex;align-items:center;gap:5px}
+#statusbar .sb-dot{width:6px;height:6px;border-radius:50%;background:var(--res)}
+.sb-spacer{flex:1}
+
+/* ============================================================
+   JSON 모달
+   ============================================================ */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(43,39,36,.5);z-index:100;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);
+}
+.modal-bg.show{display:flex}
+.modal{
+  background:var(--paper);border-radius:16px;width:640px;max-width:92vw;max-height:84vh;
+  display:flex;flex-direction:column;box-shadow:var(--shadow-lg);overflow:hidden;
+}
+.modal-hd{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal-hd .mh-title{font-size:15px;font-weight:700;flex:1}
+.modal-hd .mh-x{width:28px;height:28px;border-radius:8px;font-size:15px;color:var(--ink-2);display:grid;place-items:center}
+.modal-hd .mh-x:hover{background:var(--paper-2)}
+.modal-bd{padding:0;overflow:auto;flex:1}
+#json-out{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink);padding:18px 20px;white-space:pre;tab-size:2}
+.modal-ft{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}
+
+/* 토스트 */
+#toast{
+  position:fixed;bottom:48px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:600;
+  padding:11px 20px;border-radius:10px;box-shadow:var(--shadow-lg);z-index:200;
+  opacity:0;pointer-events:none;transition:all .25s;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 트리거 데모 모달 */
+#demo-stage{height:300px;position:relative;background:
+  radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-size:22px 22px;overflow:hidden;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
+.demo-hint{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:12px;
+  color:var(--ink-3);pointer-events:none;font-weight:500;padding:0 16px}
+.demo-obj{position:relative;width:90px;height:90px;border-radius:18px;
+  background:var(--res-bg);border:2px solid var(--res);display:grid;place-items:center;
+  font-size:34px;cursor:grab;touch-action:none}
+.demo-obj:active{cursor:grabbing}
+.demo-obj.circle{border-radius:50%}
+.demo-target{position:absolute;border:2.5px dashed var(--move);border-radius:14px;
+  display:grid;place-items:center;font-size:24px;color:var(--move);opacity:.6}
+#demo-readout{padding:14px 18px;background:var(--paper)}
+.dro-row{display:flex;align-items:center;gap:9px;font-size:12px;padding:5px 0;
+  border-bottom:1px solid var(--line)}
+.dro-row:last-child{border-bottom:none}
+.dro-name{font-family:var(--mono);font-size:11px;color:var(--res);flex:0 0 132px}
+.dro-bar{flex:1;height:7px;background:var(--paper-2);border-radius:99px;overflow:hidden}
+.dro-fill{height:100%;background:var(--res);width:0%}
+.dro-val{font-family:var(--mono);font-size:11px;color:var(--ink);flex:0 0 78px;text-align:right}
+.dro-thr{display:flex;align-items:center;gap:9px;margin-top:10px;padding-top:10px;
+  border-top:1px dashed var(--line);font-size:11.5px}
+.dro-status{margin-left:auto;font-weight:700;padding:3px 11px;border-radius:7px;font-size:11px}
+.dro-status.pass{background:var(--res-bg);color:var(--res)}
+.dro-status.wait{background:var(--paper-2);color:var(--ink-3)}
+.dro-reset{font-size:11px;color:var(--ink-2);border:1px solid var(--line);
+  border-radius:7px;padding:5px 11px;margin-top:11px}
+.dro-reset:hover{border-color:var(--line2);color:var(--ink)}
+
+/* 스크롤바 */
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px;border:3px solid var(--paper)}
+::-webkit-scrollbar-thumb:hover{background:var(--ink-3)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+:focus-visible{outline:2px solid var(--res);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 상단바 -->
+  <div id="topbar">
+    <div class="brand">
+      <span class="mark">플레이<b>북</b> 에디터</span>
+      <span class="ver">book_node_editor · V0.5.0</span>
+    </div>
+
+    <div class="scene-field">
+      <label>테이크</label>
+      <input id="scene-id" value="take_01_intro" spellcheck="false">
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <div class="mode-switch" id="mode-switch">
+      <button data-mode="card" class="on"><span class="ic">🃏</span>카드 저작</button>
+      <button data-mode="node"><span class="ic">⬡</span>펼쳐보기</button>
+    </div>
+
+    <button class="tb-btn" id="btn-sample">예시 불러오기</button>
+    <button class="tb-btn primary" id="btn-export"><span>⤓</span>JSON 내보내기</button>
+
+    <button class="tb-icon" id="btn-bb" title="변수 패널 (블랙보드)">𝕏</button>
+    <button class="tb-icon" id="btn-theme" title="라이트/다크 전환">◐</button>
+  </div>
+
+  <!-- 본문 -->
+  <div id="body">
+
+    <!-- 왼쪽 팔레트 -->
+    <aside id="palette"><!-- JS로 채움 --></aside>
+
+    <!-- 중앙 스테이지 -->
+    <div id="stage">
+      <!-- 카드 모드 -->
+      <div id="card-canvas">
+        <svg id="predict-links"></svg>
+        <div id="card-flow"></div>
+      </div>
+      <!-- 노드 모드 -->
+      <div id="node-canvas">
+        <div id="node-context" style="display:none"></div>
+        <div id="node-inner">
+          <svg id="edges"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽 속성 -->
+    <aside id="props">
+      <div id="props-hd">
+        <div class="ph-ic" id="ph-ic" style="background:var(--paper-2)">⚙</div>
+        <div style="flex:1">
+          <div class="ph-title" id="ph-title">속성</div>
+          <div class="ph-sub" id="ph-sub">선택한 카드·노드를 편집합니다</div>
+        </div>
+      </div>
+      <div id="props-body">
+        <div class="prop-empty">
+          <div class="pe-ic">👆</div>
+          왼쪽에서 카드를 끌어다 놓거나<br>캔버스의 카드를 클릭하세요
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 상태바 -->
+  <div id="statusbar">
+    <div class="sb-item"><span class="sb-dot"></span><span id="sb-mode">카드 저작 모드</span></div>
+    <div class="sb-item">분기 <span id="sb-branches">0</span></div>
+    <div class="sb-item">카드 <span id="sb-cards">0</span></div>
+    <div class="sb-spacer"></div>
+    <div class="sb-item" id="sb-rule">조건 복잡도: AND/OR 최대 2개 · 깊이 1단계</div>
+  </div>
+</div>
+
+<!-- JSON 모달 -->
+<div class="modal-bg" id="json-modal">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="mh-title">노드 그래프 JSON</span>
+      <span class="mh-sub" style="font-size:10.5px;color:var(--ink-3)">카드 → 원시 노드 컴파일 결과</span>
+      <button class="mh-x" id="json-close">✕</button>
+    </div>
+    <div class="modal-bd"><pre id="json-out"></pre></div>
+    <div class="modal-ft">
+      <button class="tb-btn" id="json-copy">📋 복사</button>
+      <button class="tb-btn primary" id="json-dl">⤓ 파일로 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 트리거 직접 해보기 데모 모달 -->
+<!-- 블랙보드 변수 패널 모달 -->
+<div class="modal-bg" id="var-modal">
+  <div class="modal" style="width:600px;max-height:86vh">
+    <div class="modal-hd">
+      <span class="mh-title">𝕏 블랙보드 변수</span>
+      <span class="mh-sub" style="font-size:10.5px;color:var(--ink-3)">L2 씬 · L3 글로벌</span>
+      <button class="mh-x" id="var-close">✕</button>
+    </div>
+    <div class="modal-bd" style="overflow-y:auto">
+      <div id="var-body"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="demo-modal">
+  <div class="modal" style="width:560px">
+    <div class="modal-hd">
+      <span class="mh-title" id="demo-title">트리거 데모</span>
+      <span class="mh-sub" id="demo-sub" style="font-size:10.5px;color:var(--ink-3)"></span>
+      <button class="mh-x" id="demo-close">✕</button>
+    </div>
+    <div class="modal-bd" style="padding:0">
+      <div id="demo-stage"></div>
+      <div id="demo-readout"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   book_node_editor — 핵심 로직
+   ============================================================ */
+
+// ── 트리거 카탈로그 (16종) — 기획서 4부 ──────────────────
+const TRIGGERS = {
+  onClick:        {ko:'탭/클릭', cat:'기본', ic:'👆', sample:'버튼·선택지를 손가락으로 톡 누름',
+    outs:[], thr:null},
+  onScrollEnter:  {ko:'씬 진입', cat:'기본', ic:'⬇', sample:'스크롤로 이 장면이 화면에 들어옴',
+    outs:[], thr:null},
+  onScrollLeave:  {ko:'씬 이탈', cat:'기본', ic:'⬆', sample:'스크롤로 이 장면을 벗어남',
+    outs:[], thr:null},
+  onAnimationEnd: {ko:'애니 종료', cat:'시스템', ic:'⏹', sample:'캐릭터 동작이 끝나는 순간 자동 발동',
+    outs:[], thr:null},
+  onTimerEnd:     {ko:'타이머', cat:'시스템', ic:'⏰', sample:'정해둔 시간이 지나면 힌트 자동 표시',
+    outs:[{n:'elapsedTime',type:'Float',range:'0 ~ 설정ms',desc:'경과 시간'}],
+    thr:{key:'durationMs',label:'대기 시간',min:200,max:10000,step:100,def:2000,unit:'ms'}},
+  onVariableChange:{ko:'변수 변화', cat:'시스템', ic:'🔔', sample:'점수 같은 변수값이 바뀌면 반응',
+    outs:[{n:'newValue',type:'Any',range:'변수 타입에 따름',desc:'변경 후 값'}], thr:null},
+  onDragEnd:      {ko:'드래그 방향', cat:'드래그', ic:'↔', sample:'핸들을 좌/우로 끝까지 끌어 방향 선택',
+    outs:[{n:'direction',type:'String',range:'left·right·up·down',desc:'끝난 방향'},
+          {n:'velocity',type:'Float',range:'0.0 ~ 10.0',desc:'드래그 속도'},
+          {n:'distance',type:'Float',range:'0 ~ px',desc:'이동 거리'}],
+    thr:{key:'minDistance',label:'최소 인식 거리',min:10,max:300,step:5,def:40,unit:'px'}},
+  onDragProgress: {ko:'드래그 진행', cat:'드래그', ic:'🎚', sample:'슬라이더를 끌며 진행도(0~1)를 실시간 제어',
+    outs:[{n:'value',type:'Float',range:'0.0 ~ 1.0',desc:'진행율 (bindTo로 L2 변수 연동)'}],
+    thr:{key:'completeAt',label:'완료 판정 기준',min:0.5,max:1.0,step:0.05,def:0.9,unit:''}},
+  onRotateDrag:   {ko:'회전', cat:'드래그', ic:'🔄', sample:'시동키를 시계방향으로 돌려 엔진 시동',
+    outs:[{n:'angle',type:'Float',range:'-180 ~ +180°',desc:'현재 회전 각도'},
+          {n:'complete',type:'Boolean',range:'true·false',desc:'목표 각도 도달'}],
+    thr:{key:'targetAngle',label:'목표 회전 각도',min:30,max:360,step:10,def:150,unit:'°'}},
+  onSwipe:        {ko:'스와이프', cat:'드래그', ic:'💨', sample:'화면 가장자리를 빠르게 쓸어 씬 전환',
+    outs:[{n:'direction',type:'String',range:'left·right·up·down',desc:'스와이프 방향'},
+          {n:'velocity',type:'Float',range:'px/ms',desc:'스와이프 속도'}],
+    thr:{key:'minVelocity',label:'최소 속도',min:0.1,max:3.0,step:0.1,def:0.5,unit:'px/ms'}},
+  onDropToTarget: {ko:'슬롯 배치', cat:'고급', ic:'🎯', sample:'달 모양을 올바른 실루엣 슬롯에 끌어다 놓음',
+    outs:[{n:'match',type:'Boolean',range:'true·false',desc:'정답 슬롯 여부'}],
+    thr:{key:'snapRadius',label:'스냅 인식 반경',min:20,max:120,step:5,def:50,unit:'px'}},
+  onOrbitDrag:    {ko:'궤도', cat:'고급', ic:'🪐', sample:'달을 지구 둘레 궤도로 끌어 위상 관찰',
+    outs:[{n:'orbitAngle',type:'Float',range:'0 ~ 360°',desc:'공전 각도'},
+          {n:'phase',type:'String',range:'new~full',desc:'위상 자동 분류'}],
+    thr:{key:'angleStep',label:'각도 스냅 간격',min:5,max:90,step:5,def:30,unit:'°'}},
+  onWipeDrag:     {ko:'닦기/칠하기', cat:'고급', ic:'🧽', sample:'눈물을 경로 따라 손가락으로 닦아줌',
+    outs:[{n:'progress',type:'Float',range:'0.0 ~ 1.0',desc:'닦인 비율'},
+          {n:'accuracy',type:'Float',range:'0.0 ~ 1.0',desc:'경로 추종 정확도'},
+          {n:'complete',type:'Boolean',range:'true·false',desc:'완료 도달'}],
+    thr:{key:'completeAt',label:'완료 판정 비율',min:0.5,max:1.0,step:0.05,def:0.8,unit:''}},
+  onStrokeSequence:{ko:'획순', cat:'고급', ic:'✍', sample:"'山'을 정해진 순서로 한 획씩 그음",
+    outs:[{n:'currentStroke',type:'Integer',range:'0 ~ 획수',desc:'현재 획 번호'},
+          {n:'strokeAccuracy',type:'Float',range:'0.0 ~ 1.0',desc:'이번 획 정확도'},
+          {n:'complete',type:'Boolean',range:'true·false',desc:'모든 획 완료'}],
+    thr:{key:'tolerance',label:'획 방향 허용 오차',min:10,max:60,step:5,def:35,unit:'°'}},
+  onPinch:        {ko:'확대/축소', cat:'고급', ic:'🔍', sample:'현미경을 두 손가락으로 벌려 세포 확대',
+    outs:[{n:'scale',type:'Float',range:'0.1 ~ 5.0',desc:'확대 배율 (1.0=기본)'},
+          {n:'direction',type:'String',range:'in·out',desc:'확대(out)/축소(in)'},
+          {n:'complete',type:'Boolean',range:'true·false',desc:'목표 배율 도달'}],
+    thr:{key:'targetScale',label:'목표 배율',min:1.2,max:5.0,step:0.1,def:2.0,unit:'×'}},
+  onLongPress:    {ko:'길게 누르기', cat:'고급', ic:'⏳', sample:'물뿌리개를 2초간 꾹 눌러 물주기',
+    outs:[{n:'holdProgress',type:'Float',range:'0.0 ~ 1.0',desc:'누른 시간 진행율 (bindTo)'},
+          {n:'complete',type:'Boolean',range:'true·false',desc:'완료'},
+          {n:'cancelled',type:'Boolean',range:'true·false',desc:'중도 손 뗌'}],
+    thr:{key:'durationMs',label:'완료까지 누를 시간',min:500,max:5000,step:100,def:2000,unit:'ms'}},
+  onConnect:      {ko:'선 잇기', cat:'고급', ic:'🔗', sample:'배터리 +극과 전구를 선으로 이어 불 켜기',
+    outs:[{n:'correct',type:'Boolean',range:'true·false',desc:'정답 쌍 일치'}],
+    thr:{key:'maxPairs',label:'씬당 연결 쌍 수',min:1,max:10,step:1,def:6,unit:'쌍'}},
+};
+const TRIGGER_CATS = ['기본','시스템','드래그','고급'];
+
+// ── 결과 카드 7항목 — 기획서 5.4 확정 ───────────────────
+const RESULT_ITEMS = {
+  unitAnim:  {ko:'유닛 애니', q:'누가 어떤 동작을', ic:'🎭', node:'State (animName)', layer:1},
+  spineTrack:{ko:'스파인 N번 트랙', q:'캐릭터의 몇 번째 동작', ic:'🎬', node:'State (trackIndex)', layer:1},
+  sfx:       {ko:'연출 — 효과음', q:'소리 넣기', ic:'🔊', node:'Action (PlaySound)', layer:2},
+  particle:  {ko:'연출 — 파티클', q:'반짝임·폭죽', ic:'✨', node:'Action (PlayParticle)', layer:2},
+  record:    {ko:'기록 — 점수/변수', q:'점수·상태 변화', ic:'📝', node:'Action (SetVariable)', layer:2},
+  ui:        {ko:'UI 표시', q:'팝업·힌트 띄우기/숨기기', ic:'💬', node:'Action (ShowUI/HideUI)', layer:2},
+  delay:     {ko:'대기(딜레이)', q:'잠깐 멈췄다가', ic:'⏱', node:'Delay', layer:2},
+};
+
+// ── 원시 노드 6종 (펼쳐보기) — 기획서 5.2 ───────────────
+const NODE_DEF = {
+  trigger:  {ko:'Trigger', ic:'▸', color:'n-trig', hasIn:false, outs:['out']},
+  condition:{ko:'Condition', ic:'◇', color:'n-cond', hasIn:true, outs:['true','false']},
+  state:    {ko:'State', ic:'◈', color:'n-state', hasIn:true, outs:['out']},
+  action:   {ko:'Action', ic:'⚡', color:'n-act', hasIn:true, outs:['out']},
+  delay:    {ko:'Delay', ic:'⏱', color:'n-delay', hasIn:true, outs:['out']},
+  parallel: {ko:'Parallel', ic:'⑃', color:'n-par', hasIn:true, outs:['a','b','c','d']},
+};
+
+// ── 블랙보드 변수 — 기획서 3부 (L2/L3 필수 채택 프리셋) ──
+const BB_VARS = {
+  L2:[ // 씬 변수 — 필수 채택 5종 강권
+    {name:'take_id',     type:'String',  must:true},
+    {name:'unit_step',   type:'Integer', must:true},
+    {name:'branch_flag', type:'String',  must:true},
+    {name:'replay_count',type:'Integer', must:true},
+    {name:'elapsed_ms',  type:'Integer', must:true},
+    {name:'drag_progress',type:'Float',  must:false},
+    {name:'hold_progress',type:'Float',  must:false},
+  ],
+  L3:[ // 글로벌 — 필수 채택 6종 강권
+    {name:'completed_takes',type:'Array',  must:true},
+    {name:'take_scores',    type:'Array',  must:true},
+    {name:'best_score',     type:'Integer',must:true},
+    {name:'unlock_flags',   type:'Array',  must:true},
+    {name:'user_path',      type:'Array',  must:true},
+    {name:'episode_id',     type:'String', must:true},
+    {name:'quiz_score',     type:'Integer',must:false},
+  ],
+  // 작가가 추가한 커스텀 변수 (must:false, custom:true)
+  customL2:[],
+  customL3:[],
+};
+// L2/L3 전체(프리셋+커스텀) 조회 헬퍼
+function allVars(layer){ return [...BB_VARS[layer], ...BB_VARS['custom'+layer]]; }
+function addCustomVar(layer,name,type){
+  name=(name||'').trim(); if(!name) return false;
+  // 중복 방지
+  if(allVars('L2').some(v=>v.name===name)||allVars('L3').some(v=>v.name===name)) return 'dup';
+  BB_VARS['custom'+layer].push({name,type:type||'Integer',must:false,custom:true});
+  return true;
+}
+function removeCustomVar(layer,name){
+  BB_VARS['custom'+layer]=BB_VARS['custom'+layer].filter(v=>v.name!==name);
+}
+
+const OPS = ['>=','<=','>','<','==','!='];
+
+/* ── 상태 ──────────────────────────────────────────── */
+let branches = [];        // [{id, name, trigger, triggerTarget, condition, result, move, predictLink}]
+let bid = 0;
+let selected = null;       // {kind:'card'|'item'|'node'|'edge', branchId, cardType, itemId, nodeId}
+let mode = 'card';
+let expandedFrom = null;   // 펼쳐보기 출처 {branchId, cardType}
+
+// 노드 모드 상태
+let nodes = [], edges = [], nid = 0;
+let nodeSel = null, edgeSel = null;
+let pan = {x:60, y:80}, zoom = 1;
+let dragNode = null, dragOff = {x:0,y:0};
+let connecting = null, connPos = {x:0,y:0};
+
+/* ── 유틸 ──────────────────────────────────────────── */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1900);
+}
+
+/* ── 분기 데이터 헬퍼 ─────────────────────────────── */
+function newBranch(name){
+  return {
+    id:++bid, name:name||('분기 '+bid),
+    trigger:'onClick', triggerTarget:'',
+    condition:null,   // {parts:[{v,op,val}], chained:bool}
+    result:null,      // {items:[{id,key,...vals}], shared:bool, name}
+    move:null,        // {kind:'goto'|'retry'|'end', target}
+    predictLink:null, // verify 분기일 때 가리키는 predict 분기 id
+    predictVar:'',    // predict 분기일 때 저장 변수
+    thr:{},           // 트리거별 임계치 조정값 {triggerKey: value}
+  };
+}
+function getBranch(id){ return branches.find(b=>b.id===id); }
+
+/* ============================================================
+   팔레트 렌더
+   ============================================================ */
+function renderPalette(){
+  const pal = $('#palette');
+  if(mode==='card'){
+    pal.innerHTML = `
+      <div class="pal-group">
+        <div class="pal-title"><span class="dot" style="background:var(--res)"></span>분기 카드 3종</div>
+        ${palCard('condition','조건 카드','언제 실행할까? — 문지기','🔑')}
+        ${palCard('result','결과 카드','무엇이 일어날까? (핵심)','🎁')}
+        ${palCard('move','이동 카드','다음은 어디로?','🚪')}
+      </div>
+      <div class="pal-group">
+        <div class="pal-title"><span class="dot" style="background:var(--predict)"></span>예측 학습 (짝)</div>
+        ${palCard('predict','예측 카드','결말 전에 미리 예측','🔮')}
+        ${palCard('verify','되짚기 카드','예측이 맞았는지 확인','🪞')}
+      </div>
+      <div class="pal-hint">
+        카드를 분기의 빈 슬롯에 끌어다 놓으세요.<br><br>
+        <b>조건 → 결과 → 이동</b> 순서로 한 갈래가 완성됩니다. 결과 카드를 펼치면 안의 원시 노드를 직접 손볼 수 있어요.<br><br>
+        빈 곳을 클릭하면 오른쪽에 <b>트리거 미리보기</b>가 떠요 — 어떤 동작에 반응하고 어떤 범위·임계치를 갖는지 보며 정할 수 있습니다.
+      </div>`;
+  } else {
+    pal.innerHTML = `
+      <div class="pal-group">
+        <div class="pal-title"><span class="dot" style="background:var(--n-state)"></span>원시 노드 6종</div>
+        ${palNode('trigger')}${palNode('condition')}${palNode('state')}
+        ${palNode('action')}${palNode('delay')}${palNode('parallel')}
+      </div>
+      <div class="pal-hint">
+        펼쳐보기는 개발자·숙련 작가용입니다.<br><br>
+        포트(○)를 끌어 노드를 연결하세요. <b>Parallel</b> 안의 <code>GoToScene</code>은 단독/마지막 브랜치에만 둘 수 있습니다.
+      </div>`;
+  }
+}
+function palCard(type, name, q, ic){
+  return `<div class="pal-card" data-card="${type}" draggable="true">
+    <div class="pc-top"><span class="pc-ic">${ic}</span><span class="pc-name">${name}</span></div>
+    <div class="pc-q">${q}</div></div>`;
+}
+function palNode(type){
+  const d=NODE_DEF[type];
+  return `<div class="pal-node" data-node="${type}" draggable="true">
+    <span class="pn-ic">${d.ic}</span>
+    <div><div class="pn-name">${d.ko} 노드</div><div class="pn-en">${type}</div></div></div>`;
+}
+
+/* ============================================================
+   카드 모드 렌더
+   ============================================================ */
+function renderCards(){
+  const flow = $('#card-flow');
+  if(branches.length===0){
+    flow.innerHTML = `<div style="text-align:center;color:var(--ink-3);padding:80px 20px">
+      <div style="font-size:40px;opacity:.4;margin-bottom:14px">📖</div>
+      <div style="font-size:14px;line-height:1.7">아직 분기가 없어요.<br>아래 버튼으로 첫 갈래를 만들어 보세요.</div>
+      <button class="add-branch" style="margin:20px 0 0 0" onclick="addBranch()">＋ 첫 분기 만들기</button>
+    </div>`;
+    updateStatus(); return;
+  }
+  let html='';
+  branches.forEach(b=>{ html += branchRow(b); });
+  html += `<button class="add-branch" onclick="addBranch()">＋ 새 분기 추가</button>`;
+  flow.innerHTML = html;
+  drawPredictLinks();
+  updateStatus();
+}
+
+function branchRow(b){
+  const trg = TRIGGERS[b.trigger];
+  return `<div class="branch-row" data-bid="${b.id}">
+    <div class="branch-label${selected&&selected.kind==='branch'&&selected.branchId===b.id?' sel':''}" data-sel-branch="${b.id}" title="클릭하면 트리거를 설정할 수 있어요">
+      <span class="bl-tag">${esc(b.trigger)}</span>
+      <span class="bl-name">${esc(b.name)}</span>
+      <span class="bl-trigger">${trg?trg.ko:''}${b.triggerTarget?' · '+esc(b.triggerTarget):''}</span>
+      <span class="bl-edit">⚙ 트리거 설정</span>
+    </div>
+    <div class="card-slots">
+      ${slot(b,'condition')}
+      <span class="slot-arrow">→</span>
+      ${slot(b,'result')}
+      <span class="slot-arrow">→</span>
+      ${slot(b,'move')}
+    </div>
+  </div>`;
+}
+
+function slot(b, type){
+  // predict/verify 분기는 condition 슬롯에 예측/되짚기 카드를 둔다
+  if(type==='condition' && b.predictVar!==undefined && (b.kind==='predict'||b.kind==='verify')){
+    return cardEl(b, b.kind);
+  }
+  const data = b[type];
+  if(data) return cardEl(b, type);
+  const optional = (type==='condition'||type==='move');
+  const labels = {condition:'조건 카드', result:'결과 카드', move:'이동 카드'};
+  return `<div class="slot-empty ${optional?'optional':''}" data-bid="${b.id}" data-slot="${type}">
+    <span class="se-plus">＋</span>${labels[type]}${optional?'<span style="font-size:9px">(선택)</span>':''}
+  </div>`;
+}
+
+function cardEl(b, type){
+  const sel = (selected && selected.kind==='card' && selected.branchId===b.id && selected.cardType===type) ? ' selected':'';
+  if(type==='condition') return condCard(b, sel);
+  if(type==='result')    return resultCard(b, sel);
+  if(type==='move')      return moveCard(b, sel);
+  if(type==='predict')   return predictCard(b, sel);
+  if(type==='verify')    return verifyCard(b, sel);
+  return '';
+}
+
+function condCard(b, sel){
+  const c = b.condition;
+  const parts = c.parts;
+  let line='';
+  parts.forEach((p,i)=>{
+    if(i>0) line += ` <span style="color:var(--cond)">${p.logic||'AND'}</span> `;
+    line += `${esc(p.v)} ${esc(p.op)} ${esc(p.val)}`;
+  });
+  const opCount = parts.length-1;
+  const atLimit = opCount>=2;
+  return `<div class="card" data-type="condition" data-bid="${b.id}" data-card="condition"${sel}>
+    <button class="card-x" data-del-card="condition" data-bid="${b.id}">✕</button>
+    <div class="card-hd"><span class="card-ic">🔑</span>
+      <div class="card-title">조건<div class="card-q">언제 실행할까?</div></div></div>
+    <div class="card-bd" data-sel-card="condition" data-bid="${b.id}">
+      <div class="cond-line">${line||'조건 없음 — 항상 실행'}</div>
+      ${atLimit?`<div class="cond-warn">⚠ AND/OR 2개에 도달. 더 복잡한 조건은 <b>다음 조건 카드로 이어가기</b>로 직렬 연결하세요.</div>`:''}
+    </div>
+  </div>`;
+}
+
+function resultCard(b, sel){
+  const r = b.result;
+  let items='';
+  r.items.forEach(it=>{
+    const def = RESULT_ITEMS[it.key];
+    items += `<div class="res-item" data-bid="${b.id}" data-item="${it.id}">
+      <span class="ri-ic">${def.ic}</span>
+      <span class="ri-txt"><b>${def.ko}</b></span>
+      <span class="ri-node">${def.node.split(' ')[0]}</span>
+      <span class="ri-x" data-del-item="${it.id}" data-bid="${b.id}">✕</span>
+    </div>`;
+  });
+  return `<div class="card" data-type="result" data-bid="${b.id}" data-card="result"${sel}>
+    ${r.shared?`<span class="share-badge">🔗 공유 카드</span>`:''}
+    <button class="card-x" data-del-card="result" data-bid="${b.id}">✕</button>
+    <div class="card-hd"><span class="card-ic">🎁</span>
+      <div class="card-title">결과<div class="card-q">무엇이 일어날까?</div></div></div>
+    <div class="card-bd" data-sel-card="result" data-bid="${b.id}">
+      <div class="res-items">${items||'<div style="font-size:11px;color:var(--ink-3)">항목을 추가하세요</div>'}</div>
+      <div class="res-add" data-add-item data-bid="${b.id}">＋ 항목 추가 (동시 실행)</div>
+    </div>
+    <button class="expand-btn" data-expand data-bid="${b.id}">⬡ 펼쳐보기</button>
+  </div>`;
+}
+
+function moveCard(b, sel){
+  const m = b.move;
+  const kinds={goto:{ic:'🚪',t:'다음 테이크로'},retry:{ic:'🔄',t:'다시 시도'},end:{ic:'🏁',t:'이야기 끝내기'}};
+  const k=kinds[m.kind]||kinds.goto;
+  return `<div class="card" data-type="move" data-bid="${b.id}" data-card="move"${sel}>
+    <button class="card-x" data-del-card="move" data-bid="${b.id}">✕</button>
+    <div class="card-hd"><span class="card-ic">🚪</span>
+      <div class="card-title">이동<div class="card-q">다음은 어디로?</div></div></div>
+    <div class="card-bd" data-sel-card="move" data-bid="${b.id}">
+      <div class="move-opt"><span class="mo-ic">${k.ic}</span>
+        <span>${k.t}${m.kind==='goto'&&m.target?': <b>'+esc(m.target)+'</b>':''}</span></div>
+    </div>
+  </div>`;
+}
+
+function predictCard(b, sel){
+  return `<div class="card" data-type="predict" data-bid="${b.id}" data-card="predict"${sel}>
+    <button class="card-x" data-del-card="predict" data-bid="${b.id}">✕</button>
+    <div class="card-hd"><span class="card-ic">🔮</span>
+      <div class="card-title">예측<div class="card-q">결말 전에 미리</div></div></div>
+    <div class="card-bd" data-sel-card="predict" data-bid="${b.id}">
+      <div class="cond-line">저장 변수: ${esc(b.predictVar||'predict_seed')}</div>
+      <div class="cond-plain">유저가 고른 예측을 보존</div>
+    </div>
+  </div>`;
+}
+
+function verifyCard(b, sel){
+  const target = b.predictLink ? getBranch(b.predictLink) : null;
+  return `<div class="card" data-type="verify" data-bid="${b.id}" data-card="verify"${sel}>
+    <button class="card-x" data-del-card="verify" data-bid="${b.id}">✕</button>
+    <div class="card-hd"><span class="card-ic">🪞</span>
+      <div class="card-title">되짚기<div class="card-q">예측이 맞았나?</div></div></div>
+    <div class="card-bd" data-sel-card="verify" data-bid="${b.id}">
+      <div class="cond-line">비교: ${target?esc(target.predictVar||'predict_seed'):'(예측 미연결)'}</div>
+      <div class="cond-plain">${target?'← '+esc(target.name)+' 와 짝':'예측 카드를 연결하세요'}</div>
+    </div>
+  </div>`;
+}
+
+/* 예측-되짚기 점선 연결 */
+function drawPredictLinks(){
+  const svg=$('#predict-links'); svg.innerHTML='';
+  const canvas=$('#card-canvas');
+  branches.forEach(b=>{
+    if(b.kind==='verify' && b.predictLink){
+      const src=document.querySelector(`.branch-row[data-bid="${b.predictLink}"] .card[data-type="predict"]`);
+      const dst=document.querySelector(`.branch-row[data-bid="${b.id}"] .card[data-type="verify"]`);
+      if(src&&dst){
+        const cr=canvas.getBoundingClientRect();
+        const a=src.getBoundingClientRect(), z=dst.getBoundingClientRect();
+        const x1=a.right-cr.left+canvas.scrollLeft, y1=a.top+a.height/2-cr.top+canvas.scrollTop;
+        const x2=z.left-cr.left+canvas.scrollLeft, y2=z.top+z.height/2-cr.top+canvas.scrollTop;
+        const mx=(x1+x2)/2;
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d',`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+        path.setAttribute('fill','none');
+        path.setAttribute('stroke','var(--predict)');
+        path.setAttribute('stroke-width','2');
+        path.setAttribute('stroke-dasharray','5,4');
+        svg.appendChild(path);
+      }
+    }
+  });
+}
+
+/* ============================================================
+   분기 조작
+   ============================================================ */
+function addBranch(){
+  const b=newBranch();
+  branches.push(b); renderCards();
+  toast('분기를 추가했어요');
+}
+window.addBranch=addBranch;
+
+function deleteBranch(id){
+  branches=branches.filter(b=>b.id!==id);
+  // verify 링크 정리
+  branches.forEach(b=>{ if(b.predictLink===id) b.predictLink=null; });
+  selected=null; renderCards(); renderProps();
+}
+
+/* ============================================================
+   상태바
+   ============================================================ */
+function updateStatus(){
+  if(mode==='card'){
+    $('#sb-mode').textContent='카드 저작 모드';
+    $('#sb-branches').textContent=branches.length;
+    let cnt=0; branches.forEach(b=>{['condition','result','move'].forEach(t=>{if(b[t])cnt++}); if(b.kind)cnt++;});
+    $('#sb-cards').textContent=cnt;
+    $('#sb-rule').textContent='조건 복잡도: AND/OR 최대 2개 · 깊이 1단계';
+  } else {
+    $('#sb-mode').textContent='펼쳐보기 모드 (원시 노드)';
+    $('#sb-branches').textContent=nodes.length+' 노드';
+    $('#sb-cards').textContent=edges.length+' 연결';
+    $('#sb-rule').textContent='GoToScene은 Parallel 단독/마지막 브랜치만';
+  }
+}
+</script>
+<script id="part2">
+/* ============================================================
+   속성 패널
+   ============================================================ */
+function renderProps(){
+  const hd_ic=$('#ph-ic'), hd_t=$('#ph-title'), hd_s=$('#ph-sub'), body=$('#props-body');
+  if(mode==='node'){ renderNodeProps(); return; }
+  if(selected && selected.kind==='branch'){
+    const bb=getBranch(selected.branchId);
+    const trg=bb?TRIGGERS[bb.trigger]:null;
+    hd_ic.textContent=trg?trg.ic:'⚙'; hd_ic.style.background='var(--res-bg)'; hd_ic.style.color='var(--res)';
+    hd_t.textContent='트리거 설정'; hd_s.textContent='이 분기를 무엇으로 발동할지 정합니다';
+    body.innerHTML = branchListProps(selected.branchId);
+    bindPropEvents(); return;
+  }
+  if(!selected || selected.kind!=='card'){
+    hd_ic.textContent='⚙'; hd_ic.style.background='var(--paper-2)'; hd_ic.style.color='var(--ink-2)';
+    hd_t.textContent='속성'; hd_s.textContent='선택한 카드를 편집합니다';
+    body.innerHTML=`<div class="prop-empty"><div class="pe-ic">👆</div>
+      카드를 클릭해 편집하거나<br>분기 이름·트리거를 설정하세요</div>
+      ${branches.length?branchListProps():''}`;
+    bindPropEvents(); return;
+  }
+  const b=getBranch(selected.branchId), type=selected.cardType;
+  const icons={condition:'🔑',result:'🎁',move:'🚪',predict:'🔮',verify:'🪞'};
+  const titles={condition:'조건 카드',result:'결과 카드',move:'이동 카드',predict:'예측 카드',verify:'되짚기 카드'};
+  const colors={condition:'cond',result:'res',move:'move',predict:'predict',verify:'predict'};
+  hd_ic.textContent=icons[type]; hd_ic.style.background=`var(--${colors[type]}-bg)`; hd_ic.style.color=`var(--${colors[type]})`;
+  hd_t.textContent=titles[type]; hd_s.textContent=b.name;
+
+  if(type==='condition') body.innerHTML=condProps(b);
+  else if(type==='result') body.innerHTML=resultProps(b);
+  else if(type==='move') body.innerHTML=moveProps(b);
+  else if(type==='predict') body.innerHTML=predictProps(b);
+  else if(type==='verify') body.innerHTML=verifyProps(b);
+  bindPropEvents();
+}
+
+/* ── 트리거 미리보기 패널 (기획서 4.6·5.5) ──────────
+   작가가 트리거를 고르면 샘플 동작·판정값 범위·임계치 슬라이더를 보며
+   "이 트리거가 어떤 범위에서 어떻게 반응하는지"를 직접 확인하고 조정한다. */
+function triggerPreview(trigKey, thrStore, idAttr){
+  const t=TRIGGERS[trigKey]; if(!t) return '';
+  // 판정값 범위 표 — L0 값은 자동으로 저장되어 쓸 수 있음 (작가는 계층을 몰라도 됨)
+  let outsHtml='';
+  if(t.outs.length){
+    outsHtml=`<div style="margin-top:9px">
+      <div style="font-size:9.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">이 트리거가 만드는 값 (조건 카드에서 바로 쓸 수 있어요)</div>
+      ${t.outs.map(o=>`<div style="display:flex;gap:7px;align-items:baseline;font-size:11px;padding:3px 0;border-bottom:1px solid var(--line)">
+        <code style="font-family:var(--mono);font-size:10px;color:var(--res);flex:0 0 auto">${o.n}</code>
+        <span style="font-family:var(--mono);font-size:9.5px;color:var(--ink-3)">${o.range}</span>
+        <span style="font-size:10px;color:var(--ink-2);margin-left:auto;text-align:right">${o.desc}</span>
+      </div>`).join('')}
+      <div style="font-size:9.5px;color:var(--ink-3);margin-top:6px;line-height:1.5">이 값들은 <b>자동으로 기억</b>되어 조건 비교·결과 카드에서 바로 쓸 수 있어요. "이 장면만 / 이야기 끝까지 기억"은 결과 카드에서 정합니다.</div>
+    </div>`;
+  } else {
+    outsHtml=`<div style="margin-top:8px;font-size:10.5px;color:var(--ink-3)">만드는 값 없음 — 발동 자체가 신호입니다.</div>`;
+  }
+  // 임계치 슬라이더
+  let thrHtml='';
+  if(t.thr){
+    const cur = (thrStore && thrStore[trigKey]!=null) ? thrStore[trigKey] : t.thr.def;
+    thrHtml=`<div style="margin-top:11px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+        <span style="font-size:10.5px;font-weight:600;color:var(--ink-2)">${t.thr.label}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--res);font-weight:700"><span data-thr-val="${trigKey}">${cur}</span>${t.thr.unit}</span>
+      </div>
+      <input type="range" data-thr-slider="${trigKey}" ${idAttr||''}
+        min="${t.thr.min}" max="${t.thr.max}" step="${t.thr.step}" value="${cur}"
+        style="width:100%;accent-color:var(--res)">
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--ink-3);margin-top:2px">
+        <span>${t.thr.min}${t.thr.unit}</span><span>${t.thr.max}${t.thr.unit}</span>
+      </div>
+    </div>`;
+  }
+  return `<div class="preview-box" style="margin-top:14px">
+    <div class="pv-label">트리거 미리보기 — ${t.ic} ${t.ko}</div>
+    <div class="pv-line" style="font-style:italic;color:var(--ink-2)">"${esc(t.sample)}"</div>
+    ${outsHtml}
+    ${thrHtml}
+    <button class="preview-btn" data-demo="${trigKey}" style="margin-top:11px">▶ 직접 해보기</button>
+  </div>`;
+}
+// 슬라이더 이벤트 바인딩 (공통)
+function bindTriggerPreview(scope, getStore){
+  scope.querySelectorAll('[data-thr-slider]').forEach(el=>{
+    el.oninput=e=>{
+      const k=el.dataset.thrSlider, v=parseFloat(e.target.value);
+      const store=getStore(); if(store) store[k]=v;
+      const lbl=scope.querySelector(`[data-thr-val="${k}"]`); if(lbl)lbl.textContent=v;
+    };
+  });
+}
+
+function branchListProps(only){
+  const list = only ? branches.filter(b=>b.id===only) : branches;
+  const title = only ? '트리거 설정' : '분기 설정';
+  return `<div class="prop-section">${title}</div>` + list.map(b=>`
+    <div class="field">
+      <label>분기 이름 <span class="bl-tag" style="font-size:9px">${esc(b.trigger)}</span></label>
+      <input data-bname="${b.id}" value="${esc(b.name)}">
+    </div>
+    <div class="field-row">
+      <div class="field"><label>트리거</label>
+        <select data-btrig="${b.id}">${Object.keys(TRIGGERS).map(t=>`<option value="${t}"${b.trigger===t?' selected':''}>${t} (${TRIGGERS[t].ko})</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>대상</label><input data-btarget="${b.id}" value="${esc(b.triggerTarget)}" placeholder="오브젝트 ID"></div>
+    </div>
+    ${triggerPreview(b.trigger, b.thr, `data-bid="${b.id}"`)}
+  `).join('<div style="height:1px;background:var(--line);margin:14px 0"></div>');
+}
+
+function condProps(b){
+  const c=b.condition;
+  const varOpts = [...allVars('L2'),...allVars('L3')].map(v=>v.name);
+  let parts='';
+  c.parts.forEach((p,i)=>{
+    parts+=`<div class="prop-section">${i===0?'조건 1':((p.logic||'AND')+' · 조건 '+(i+1))}</div>`;
+    if(i>0){
+      parts+=`<div class="field"><label>연결</label>
+        <select data-cp-logic="${i}"><option value="AND"${p.logic==='AND'?' selected':''}>그리고 (AND)</option>
+        <option value="OR"${p.logic==='OR'?' selected':''}>또는 (OR)</option></select></div>`;
+    }
+    parts+=`<div class="field-row">
+      <div class="field"><label>변수</label><input list="bb-dl" data-cp-v="${i}" value="${esc(p.v)}"></div>
+      <div class="field" style="flex:0 0 70px"><label>비교</label>
+        <select data-cp-op="${i}">${OPS.map(o=>`<option${p.op===o?' selected':''}>${o}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>값</label><input data-cp-val="${i}" value="${esc(p.val)}"></div>`;
+    if(c.parts.length>1) parts+=`<button class="tb-btn" data-cp-del="${i}" style="font-size:11px;color:var(--cond)">이 조건 삭제</button>`;
+  });
+  const atLimit=c.parts.length>=2;
+  return `<datalist id="bb-dl">${varOpts.map(v=>`<option value="${v}">`).join('')}</datalist>
+    ${parts}
+    <div style="margin-top:14px">
+    ${atLimit
+      ? `<div class="cond-warn" style="margin-bottom:10px">⚠ 한 조건 카드는 AND/OR 2개까지. 더 복잡한 조건은 <b>다음 조건 카드로 직렬 연결</b>하세요.</div>
+         <button class="tb-btn" data-chain-cond style="width:100%;justify-content:center;color:var(--cond)">⛓ 다음 조건 카드로 이어가기</button>`
+      : `<button class="tb-btn" data-add-cond style="width:100%;justify-content:center">＋ 조건 더하기</button>`}
+    </div>
+    <div class="preview-box"><div class="pv-label">실시간 미리보기</div>
+      <div class="pv-line">${condPlain(c)}</div></div>`;
+}
+function condPlain(c){
+  if(!c.parts.length) return '항상 실행됩니다.';
+  return '"'+c.parts.map((p,i)=>(i>0?(p.logic==='OR'?' 또는 ':' 그리고 '):'')+`${p.v}가 ${p.val} ${opKo(p.op)}`).join('')+'" 일 때 통과합니다.';
+}
+function opKo(op){return {'>=':'이상','<=':'이하','>':'초과','<':'미만','==':'와 같음','!=':'와 다름'}[op]||op;}
+
+function resultProps(b){
+  const r=b.result;
+  let items='';
+  r.items.forEach(it=>{
+    const def=RESULT_ITEMS[it.key];
+    items+=`<div class="field" style="border-left:2px solid var(--res);padding-left:10px">
+      <label>${def.ic} ${def.ko} <span class="ri-node" style="margin-left:4px">${def.node}</span></label>
+      <input data-item-val="${it.id}" value="${esc(it.val||'')}" placeholder="${esc(def.q)}">
+      <button class="tb-btn" data-del-item2="${it.id}" style="font-size:10px;margin-top:5px;color:var(--res)">삭제</button>
+    </div>`;
+  });
+  return `
+    <div class="toggle-row">
+      <div><div class="tr-label">공유 카드</div><div class="tr-hint">켜면 다른 분기와 링크 유지(한 번 고치면 전부 반영)</div></div>
+      <div class="switch${r.shared?' on':''}" data-toggle-shared></div>
+    </div>
+    <div class="prop-section">담긴 항목 (동시 실행)</div>
+    ${items||'<div style="font-size:11px;color:var(--ink-3);margin-bottom:10px">아직 항목이 없습니다</div>'}
+    <div class="prop-section">＋ 항목 추가</div>
+    <div class="item-menu">
+      ${Object.keys(RESULT_ITEMS).map(k=>{const d=RESULT_ITEMS[k];
+        return `<button data-add-result="${k}"><span class="im-ic">${d.ic}</span>
+        <span>${d.ko}<div style="font-size:9.5px;color:var(--ink-3)">${d.q}</div></span>
+        <span class="im-node">${d.node.split(' ')[0]}</span></button>`;}).join('')}
+    </div>
+    <div style="margin-top:8px;font-size:10px;color:var(--ink-3);line-height:1.6">
+      ※ 위→아래 순서는 실행 순서가 아니라 <b>시각 레이어</b>(겹칠 때 위가 앞). 시간차는 "대기" 항목으로.<br>
+      ※ 씬 이동은 결과 카드가 아니라 <b>이동 카드</b>에서.
+    </div>
+    <div class="preview-box"><div class="pv-label">노드 컴파일 미리보기</div>
+      <div class="pv-line" style="font-family:var(--mono);font-size:10.5px">Parallel → ${r.items.map(it=>RESULT_ITEMS[it.key].node.split(' ')[0]).join(' + ')||'(비어있음)'}</div>
+      <button class="preview-btn" data-expand2="${b.id}">⬡ 원시 노드로 펼쳐보기</button></div>`;
+}
+
+function moveProps(b){
+  const m=b.move;
+  return `<div class="field"><label>이동 방식</label>
+    <select data-move-kind>
+      <option value="goto"${m.kind==='goto'?' selected':''}>다음 테이크로 (GoToScene)</option>
+      <option value="retry"${m.kind==='retry'?' selected':''}>다시 시도</option>
+      <option value="end"${m.kind==='end'?' selected':''}>이야기 끝내기</option>
+    </select></div>
+    ${m.kind==='goto'?`<div class="field"><label>목표 테이크</label><input data-move-target value="${esc(m.target||'')}" placeholder="take_02_..."></div>`:''}
+    <div class="preview-box"><div class="pv-label">노드 컴파일</div>
+      <div class="pv-line" style="font-family:var(--mono);font-size:10.5px">${m.kind==='goto'?`GoToScene(${esc(m.target||'?')})`:m.kind==='retry'?'GoToScene(현재 테이크, reset)':'GoToScene(ending)'}</div></div>`;
+}
+
+function predictProps(b){
+  return `<div class="field"><label>예측 저장 변수</label>
+    <input data-predict-var value="${esc(b.predictVar||'predict_seed')}">
+    <div class="hint">유저가 고른 예측이 이 변수(L2/L3)에 보존됩니다.</div></div>
+    <div class="field"><label>예측 선택지</label>
+      <textarea data-predict-opts rows="3" placeholder="시든다&#10;거대한 나무가 된다&#10;아무 일 없다">${esc(b.predictOpts||'')}</textarea></div>
+    <div class="preview-box"><div class="pv-label">짝 안내</div>
+      <div class="pv-line">결말 시점 테이크에 <b>되짚기 카드</b>를 놓고 이 분기를 연결하면, 점선으로 한 쌍이 표시됩니다.</div></div>`;
+}
+
+function verifyProps(b){
+  const predicts=branches.filter(x=>x.kind==='predict');
+  return `<div class="field"><label>어느 예측을 비교할까?</label>
+    <select data-verify-link>
+      <option value="">(예측 분기 선택)</option>
+      ${predicts.map(p=>`<option value="${p.id}"${b.predictLink===p.id?' selected':''}>${esc(p.name)} · ${esc(p.predictVar||'predict_seed')}</option>`).join('')}
+    </select></div>
+    <div class="preview-box"><div class="pv-label">노드 컴파일</div>
+      <div class="pv-line" style="font-family:var(--mono);font-size:10.5px">Condition(저장예측 == 실제결말) → 결과 연출</div>
+      <div class="pv-line" style="margin-top:6px">5.4 결과 카드 구조를 그대로 재사용 — 맞췄을 때 "예측 성공!", 빗나갔을 때 되짚기.</div></div>`;
+}
+
+/* ── 속성 이벤트 바인딩 ──────────────────────────── */
+function bindPropEvents(){
+  const body=$('#props-body');
+  // 분기 리스트
+  body.querySelectorAll('[data-bname]').forEach(el=>el.oninput=e=>{getBranch(+el.dataset.bname).name=e.target.value;renderCards();});
+  body.querySelectorAll('[data-btrig]').forEach(el=>el.onchange=e=>{getBranch(+el.dataset.btrig).trigger=e.target.value;renderCards();renderProps();});
+  body.querySelectorAll('[data-btarget]').forEach(el=>el.oninput=e=>{getBranch(+el.dataset.btarget).triggerTarget=e.target.value;renderCards();});
+  // 트리거 미리보기 임계치 슬라이더 (분기별)
+  body.querySelectorAll('[data-thr-slider][data-bid]').forEach(el=>{
+    el.oninput=e=>{
+      const bb=getBranch(+el.dataset.bid); if(!bb.thr)bb.thr={};
+      const k=el.dataset.thrSlider, v=parseFloat(e.target.value);
+      bb.thr[k]=v;
+      const lbl=body.querySelector(`[data-thr-val="${k}"]`); if(lbl)lbl.textContent=v;
+    };
+  });
+  // 조건
+  const b=selected&&selected.kind==='card'?getBranch(selected.branchId):null;
+  if(b&&selected.cardType==='condition'){
+    const c=b.condition;
+    body.querySelectorAll('[data-cp-v]').forEach(el=>el.oninput=e=>{c.parts[+el.dataset.cpV].v=e.target.value;renderCards();updatePreview();});
+    body.querySelectorAll('[data-cp-op]').forEach(el=>el.onchange=e=>{c.parts[+el.dataset.cpOp].op=e.target.value;renderCards();updatePreview();});
+    body.querySelectorAll('[data-cp-val]').forEach(el=>el.oninput=e=>{c.parts[+el.dataset.cpVal].val=e.target.value;renderCards();updatePreview();});
+    body.querySelectorAll('[data-cp-logic]').forEach(el=>el.onchange=e=>{c.parts[+el.dataset.cpLogic].logic=e.target.value;renderCards();renderProps();});
+    body.querySelectorAll('[data-cp-del]').forEach(el=>el.onclick=()=>{c.parts.splice(+el.dataset.cpDel,1);renderCards();renderProps();});
+    const add=body.querySelector('[data-add-cond]'); if(add)add.onclick=()=>{c.parts.push({v:'quiz_score',op:'>=',val:'50',logic:'AND'});renderCards();renderProps();};
+    const chain=body.querySelector('[data-chain-cond]'); if(chain)chain.onclick=()=>{chainCondition(b);};
+  }
+  // 결과
+  if(b&&selected.cardType==='result'){
+    const r=b.result;
+    body.querySelectorAll('[data-item-val]').forEach(el=>el.oninput=e=>{const it=r.items.find(i=>i.id===+el.dataset.itemVal);if(it)it.val=e.target.value;renderCards();});
+    body.querySelectorAll('[data-add-result]').forEach(el=>el.onclick=()=>{addResultItem(b,el.dataset.addResult);});
+    body.querySelectorAll('[data-del-item2]').forEach(el=>el.onclick=()=>{r.items=r.items.filter(i=>i.id!==+el.dataset.delItem2);renderCards();renderProps();});
+    const sh=body.querySelector('[data-toggle-shared]'); if(sh)sh.onclick=()=>{r.shared=!r.shared;renderCards();renderProps();};
+    const ex=body.querySelector('[data-expand2]'); if(ex)ex.onclick=()=>expandResult(b.id);
+  }
+  // 이동
+  if(b&&selected.cardType==='move'){
+    const m=b.move;
+    const k=body.querySelector('[data-move-kind]'); if(k)k.onchange=e=>{m.kind=e.target.value;renderCards();renderProps();};
+    const t=body.querySelector('[data-move-target]'); if(t)t.oninput=e=>{m.target=e.target.value;renderCards();};
+  }
+  // 예측/되짚기
+  if(b&&selected.cardType==='predict'){
+    const v=body.querySelector('[data-predict-var]'); if(v)v.oninput=e=>{b.predictVar=e.target.value;renderCards();};
+    const o=body.querySelector('[data-predict-opts]'); if(o)o.oninput=e=>{b.predictOpts=e.target.value;};
+  }
+  if(b&&selected.cardType==='verify'){
+    const l=body.querySelector('[data-verify-link]'); if(l)l.onchange=e=>{b.predictLink=e.target.value?+e.target.value:null;renderCards();renderProps();};
+  }
+}
+function updatePreview(){
+  const b=getBranch(selected.branchId);
+  const pv=$('#props-body .pv-line'); if(pv&&b&&b.condition)pv.textContent=condPlain(b.condition);
+}
+function chainCondition(b){
+  // 직렬 연결: 현재 분기를 복제해 새 분기로, 조건만 비워 이어가게
+  const nb=newBranch(b.name+' (이어서)');
+  nb.trigger=b.trigger; nb.triggerTarget=b.triggerTarget;
+  nb.condition={parts:[{v:'quiz_score',op:'>=',val:'50',logic:'AND'}]};
+  const idx=branches.indexOf(b);
+  branches.splice(idx+1,0,nb);
+  renderCards(); toast('다음 조건 카드를 직렬로 추가했어요');
+}
+function addResultItem(b,key){
+  if(!b.result)b.result={items:[],shared:false};
+  b.result.items.push({id:Date.now()+Math.floor(Math.random()*999),key,val:''});
+  renderCards(); renderProps();
+}
+
+/* ============================================================
+   드래그 앤 드롭 (팔레트 → 슬롯)
+   ============================================================ */
+let dragKind=null;
+document.addEventListener('dragstart',e=>{
+  const pc=e.target.closest('.pal-card'); const pn=e.target.closest('.pal-node');
+  if(pc){dragKind={type:'card',card:pc.dataset.card};}
+  else if(pn){dragKind={type:'node',node:pn.dataset.node};}
+});
+document.addEventListener('dragover',e=>{
+  if(mode==='card'){const s=e.target.closest('.slot-empty');if(s){e.preventDefault();s.classList.add('drag-over');}}
+});
+document.addEventListener('dragleave',e=>{const s=e.target.closest('.slot-empty');if(s)s.classList.remove('drag-over');});
+document.addEventListener('drop',e=>{
+  if(mode!=='card'||!dragKind||dragKind.type!=='card')return;
+  const s=e.target.closest('.slot-empty'); if(!s)return;
+  e.preventDefault(); s.classList.remove('drag-over');
+  const b=getBranch(+s.dataset.bid), slot=s.dataset.slot, card=dragKind.card;
+  placeCard(b,slot,card); dragKind=null;
+});
+
+function placeCard(b,slot,card){
+  if(card==='condition'&&slot==='condition'){
+    b.condition={parts:[{v:'quiz_score',op:'>=',val:'80'}]};
+  } else if(card==='result'&&slot==='result'){
+    b.result={items:[{id:Date.now(),key:'unitAnim',val:''}],shared:false};
+  } else if(card==='move'&&slot==='move'){
+    b.move={kind:'goto',target:''};
+  } else if(card==='predict'){
+    b.kind='predict'; b.predictVar='predict_seed';
+  } else if(card==='verify'){
+    b.kind='verify'; b.predictLink=null;
+  } else { toast('이 슬롯엔 '+slot+' 카드만 놓을 수 있어요'); return; }
+  selected={kind:'card',branchId:b.id,cardType:card};
+  renderCards(); renderProps();
+}
+
+/* ============================================================
+   카드 클릭 / 삭제 (이벤트 위임)
+   ============================================================ */
+$('#card-flow').addEventListener('click',e=>{
+  const selBranch=e.target.closest('[data-sel-branch]');
+  if(selBranch){selected={kind:'branch',branchId:+selBranch.dataset.selBranch};renderCards();renderProps();return;}
+  const selCard=e.target.closest('[data-sel-card]');
+  if(selCard){selected={kind:'card',branchId:+selCard.dataset.bid,cardType:selCard.dataset.selCard};renderCards();renderProps();return;}
+  const delCard=e.target.closest('[data-del-card]');
+  if(delCard){const b=getBranch(+delCard.dataset.bid),t=delCard.dataset.delCard;
+    if(t==='predict'||t==='verify'){deleteBranch(b.id);}else{b[t]=null;selected=null;renderCards();renderProps();}return;}
+  const delItem=e.target.closest('[data-del-item]');
+  if(delItem){const b=getBranch(+delItem.dataset.bid);b.result.items=b.result.items.filter(i=>i.id!=delItem.dataset.delItem);renderCards();renderProps();return;}
+  const addItem=e.target.closest('[data-add-item]');
+  if(addItem){selected={kind:'card',branchId:+addItem.dataset.bid,cardType:'result'};renderProps();return;}
+  const expand=e.target.closest('[data-expand]');
+  if(expand){expandResult(+expand.dataset.bid);return;}
+});
+
+/* ============================================================
+   카드 → 원시 노드 컴파일 + 펼쳐보기
+   ============================================================ */
+function compileBranch(b){
+  const ns=[], es=[]; let id=0;
+  const mk=(type,cfg,x,y)=>{const n={id:'n'+(++id),type,config:cfg||{},x,y};ns.push(n);return n;};
+  const link=(from,fp,to)=>es.push({from:from.id,fromPort:fp,to:to.id});
+  let x=60,y=60;
+  // Trigger
+  const trg=mk('trigger',{triggerType:b.trigger,target:b.triggerTarget},x,y); y+=140;
+  let cur=trg, curPort='out';
+  // Condition
+  if(b.condition&&b.condition.parts.length){
+    const p=b.condition.parts;
+    const cond=mk('condition',{v1:p[0].v,op:p[0].op,val1:p[0].val,logic:p[1]?p[1].logic:'',v2:p[1]?p[1].v:'',op2:p[1]?p[1].op:'==',val2:p[1]?p[1].val:''},x,y);y+=140;
+    link(cur,curPort,cond); cur=cond; curPort='true';
+  }
+  // Result → Parallel + State/Action
+  if(b.result&&b.result.items.length){
+    const par=mk('parallel',{branches:Math.min(4,b.result.items.length)},x,y);y+=120;
+    link(cur,curPort,par);
+    let bx=x-100;
+    b.result.items.forEach((it,i)=>{
+      const def=RESULT_ITEMS[it.key];
+      const ntype=def.node.startsWith('State')?'state':def.node.startsWith('Delay')?'delay':'action';
+      const node=mk(ntype,resultItemConfig(it),bx,y);
+      link(par,['a','b','c','d'][i%4],node); bx+=130;
+    });
+    y+=140; cur=par; curPort='a';
+  }
+  // Move
+  if(b.move){
+    const act=mk('action',{actionType:'GoToScene',var1:b.move.target||'',val1:b.move.kind},x,y);
+    // 이동 카드는 결과(Parallel) 다음 단독 — 여기선 trigger/condition 다음에 직결
+    const src=ns.find(n=>n.type==='parallel')||cur;
+    if(src.type==='parallel'){/* 마지막 브랜치로 */ link(src,'b',act);}
+    else link(cur,curPort,act);
+  }
+  return {nodes:ns,edges:es};
+}
+function resultItemConfig(it){
+  const k=it.key;
+  if(k==='unitAnim')return{animName:it.val||'idle',loop:false,transTime:0.2};
+  if(k==='spineTrack')return{animName:it.val||'track_0',trackIndex:it.val||'0'};
+  if(k==='sfx')return{actionType:'PlaySound',var1:it.val||'sfx_default'};
+  if(k==='particle')return{actionType:'PlayParticle',var1:it.val||'sparkle'};
+  if(k==='record')return{actionType:'SetVariable',var1:it.val||'quiz_score',val1:'+10'};
+  if(k==='ui')return{actionType:'ShowUI',var1:it.val||'popup'};
+  if(k==='delay')return{ms:it.val||1000};
+  return{};
+}
+
+function expandResult(branchId){
+  const b=getBranch(branchId);
+  const compiled=compileBranch(b);
+  nodes=compiled.nodes; edges=compiled.edges;
+  nid=nodes.length;
+  expandedFrom={branchId,name:b.name};
+  setMode('node');
+  // context bar
+  const ctx=$('#node-context'); ctx.style.display='flex';
+  ctx.innerHTML=`<span class="nc-back" id="nc-back">← 카드로 돌아가기</span>
+    <span class="nc-divide"></span>
+    <span class="nc-info"><b>${esc(b.name)}</b> 분기를 펼쳤습니다</span>
+    <span class="nc-map">Condition → State+Action → GoToScene</span>`;
+  $('#nc-back').onclick=()=>{expandedFrom=null;ctx.style.display='none';setMode('card');};
+  autoLayout(); renderNodes(); renderEdges();
+  toast('결과 카드를 원시 노드로 펼쳤어요');
+}
+
+/* ============================================================
+   노드 모드 에디터 (펼쳐보기)
+   ============================================================ */
+function renderNodes(){
+  const inner=$('#node-inner');
+  // 노드 div만 제거하고 #edges SVG는 보존
+  inner.querySelectorAll('.node').forEach(el=>el.remove());
+  nodes.forEach(n=>inner.appendChild(nodeEl(n)));
+  applyPan(); updateStatus();
+}
+function nodeEl(n){
+  const d=NODE_DEF[n.type];
+  const div=document.createElement('div');
+  div.className='node'+(nodeSel===n.id?' selected':'');
+  div.dataset.id=n.id; div.dataset.type=n.type;
+  div.style.left=n.x+'px'; div.style.top=n.y+'px';
+  const [lbl,sub]=nodeSummary(n);
+  let h='';
+  if(d.hasIn)h+=`<div class="port port-in" data-node="${n.id}" data-port="in"></div>`;
+  h+=`<div class="node-hd" data-drag="${n.id}"><span class="node-hdicon">${d.ic}</span>
+    <span class="node-hdtype">${d.ko}</span><button class="node-x" data-delnode="${n.id}">✕</button></div>
+    <div class="node-bd" data-selnode="${n.id}"><div class="node-lbl">${esc(lbl)}</div><div class="node-sub">${esc(sub)}</div></div>`;
+  if(n.type==='condition'){
+    h+=`<div class="port port-true" data-node="${n.id}" data-port="true"></div>
+        <div class="port port-false" data-node="${n.id}" data-port="false"></div>`;
+  } else if(n.type==='parallel'){
+    const nb=n.config.branches||2;
+    ['a','b','c','d'].slice(0,nb).forEach((p,i)=>{
+      const left=((i+0.5)/nb*100).toFixed(1);
+      h+=`<div class="port port-par" style="left:calc(${left}% - 6px)" data-node="${n.id}" data-port="${p}"></div>`;
+    });
+  } else {
+    h+=`<div class="port port-out" data-node="${n.id}" data-port="out"></div>`;
+  }
+  // GoToScene-in-Parallel 경고
+  if(n.type==='action'&&n.config.actionType==='GoToScene'){
+    const inPar=edges.some(e=>{const src=nodes.find(x=>x.id===e.from);return src&&src.type==='parallel'&&e.to===n.id&&e.fromPort!=='b'&&e.fromPort!=='d';});
+    if(inPar)h+=`<div class="node-warn" title="GoToScene은 Parallel 단독/마지막 브랜치에만 두세요">!</div>`;
+  }
+  div.innerHTML=h;
+  return div;
+}
+function nodeSummary(n){
+  const c=n.config;
+  switch(n.type){
+    case 'trigger':return[c.triggerType||'onClick',c.target?'target: '+c.target:''];
+    case 'condition':return[`${c.v1} ${c.op} ${c.val1}`,c.logic?`${c.logic} ${c.v2} ${c.op2} ${c.val2}`:'→ TRUE / FALSE'];
+    case 'state':return[c.animName||'?',`loop:${!!c.loop}`+(c.trackIndex?` · track:${c.trackIndex}`:'')];
+    case 'action':return[c.actionType||'Action',c.var1?`${c.var1}${c.val1?' → '+c.val1:''}`:''];
+    case 'delay':return[`${c.ms}ms`,'대기'];
+    case 'parallel':return[`[${['a','b','c','d'].slice(0,c.branches||2).join('·').toUpperCase()}] 동시`,'각 브랜치 실행시점 평가'];
+  }
+  return['',''];
+}
+function renderEdges(){
+  const svg=$('#edges'); svg.innerHTML='';
+  const COL={out:'var(--ink-3)',true:'var(--res)',false:'var(--cond)',a:'var(--n-par)',b:'var(--n-par)',c:'var(--n-par)',d:'var(--n-par)'};
+  edges.forEach((e,i)=>{
+    const f=nodes.find(n=>n.id===e.from),t=nodes.find(n=>n.id===e.to);
+    if(!f||!t)return;
+    const fp=portPos(f,e.fromPort),tp=portPos(t,'in');
+    const mid=(fp.y+tp.y)/2;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M${fp.x},${fp.y} C${fp.x},${mid} ${tp.x},${mid} ${tp.x},${tp.y}`);
+    path.setAttribute('fill','none');path.setAttribute('stroke',COL[e.fromPort]||'var(--ink-3)');
+    path.setAttribute('stroke-width',edgeSel===i?'3':'2');
+    path.style.cursor='pointer'; path.dataset.edge=i;
+    svg.appendChild(path);
+  });
+  if(connecting){
+    const f=nodes.find(n=>n.id===connecting.node);
+    const fp=portPos(f,connecting.port);
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M${fp.x},${fp.y} L${connPos.x},${connPos.y}`);
+    path.setAttribute('stroke','var(--res)');path.setAttribute('stroke-width','2');
+    path.setAttribute('stroke-dasharray','5,4');path.setAttribute('fill','none');
+    svg.appendChild(path);
+  }
+}
+function portPos(n,port){
+  // #edges SVG 가 #node-inner 안에 있어 노드와 동일 좌표계.
+  // 포트의 노드 내부 offset 만 더하면 정확 (transform 영향 없음).
+  const nodeEl=document.querySelector(`.node[data-id="${n.id}"]`);
+  const el=nodeEl && nodeEl.querySelector(`.port[data-port="${port}"]`);
+  if(nodeEl && el){
+    return {x:n.x + el.offsetLeft + el.offsetWidth/2,
+            y:n.y + el.offsetTop  + el.offsetHeight/2};
+  }
+  const W=220, H=(nodeEl?nodeEl.offsetHeight:84);
+  if(port==='in')return{x:n.x+W/2,y:n.y};
+  if(port==='true')return{x:n.x+W*0.3,y:n.y+H};
+  if(port==='false')return{x:n.x+W*0.7,y:n.y+H};
+  if(['a','b','c','d'].includes(port)){const nb=n.config.branches||2;const i=['a','b','c','d'].indexOf(port);return{x:n.x+W*((i+0.5)/nb),y:n.y+H};}
+  return{x:n.x+W/2,y:n.y+H};
+}
+function applyPan(){$('#node-inner').style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;}
+
+function autoLayout(){
+  // 2패스: ① 깊이(세로) 계산  ② 자식 묶음 가운데 정렬(가로)
+  const COLW=250, ROWH=170;
+  const childrenOf=id=>edges.filter(e=>e.from===id).map(e=>e.to).filter(id=>nodes.find(n=>n.id===id));
+  const incoming={}; edges.forEach(e=>{incoming[e.to]=(incoming[e.to]||0)+1;});
+  const roots=nodes.filter(n=>!incoming[n.id]).map(n=>n.id);
+
+  // ① 깊이 = 루트로부터 최장 경로 (BFS 반복 완화)
+  const depth={}; nodes.forEach(n=>depth[n.id]=0);
+  let changed=true, guard=0;
+  while(changed && guard++<100){
+    changed=false;
+    edges.forEach(e=>{
+      if(nodes.find(n=>n.id===e.from)&&nodes.find(n=>n.id===e.to)){
+        if(depth[e.to] < depth[e.from]+1){ depth[e.to]=depth[e.from]+1; changed=true; }
+      }
+    });
+  }
+
+  // ② 가로 위치 — 후위순회로 리프부터 슬롯 배정
+  const seen=new Set(); let leafSlot=0;
+  function assignX(id){
+    if(seen.has(id)) return nodes.find(n=>n.id===id)._cx;
+    seen.add(id);
+    const kids=childrenOf(id).filter(k=>!seen.has(k));
+    const n=nodes.find(x=>x.id===id);
+    if(kids.length===0){ n._cx = leafSlot*COLW; leafSlot++; }
+    else { const xs=kids.map(assignX); n._cx=(Math.min(...xs)+Math.max(...xs))/2; }
+    return n._cx;
+  }
+  roots.forEach(assignX);
+  nodes.filter(n=>!seen.has(n.id)).forEach(assignX); // 고립 노드도 배치
+
+  // 적용
+  nodes.forEach(n=>{ n.x = 60 + (n._cx||0); n.y = 40 + depth[n.id]*ROWH; });
+}
+
+function renderNodeProps(){
+  const hd_ic=$('#ph-ic'),hd_t=$('#ph-title'),hd_s=$('#ph-sub'),body=$('#props-body');
+  if(!nodeSel){
+    hd_ic.textContent='⬡';hd_ic.style.background='var(--n-state-bg)';hd_ic.style.color='var(--n-state)';
+    hd_t.textContent='펼쳐보기';hd_s.textContent='원시 노드 편집';
+    body.innerHTML=`<div class="prop-empty"><div class="pe-ic">⬡</div>노드를 클릭해 편집하거나<br>포트(○)를 끌어 연결하세요</div>`;
+    return;
+  }
+  const n=nodes.find(x=>x.id===nodeSel); if(!n)return;
+  const d=NODE_DEF[n.type];
+  hd_ic.textContent=d.ic;hd_ic.style.background=`var(--${d.color}-bg)`;hd_ic.style.color=`var(--${d.color})`;
+  hd_t.textContent=d.ko+' 노드';hd_s.textContent=n.id;
+  body.innerHTML=nodePropForm(n);
+  bindNodeProps(n);
+}
+function nodePropForm(n){
+  const c=n.config;
+  const fld=(lbl,key,val,ph)=>`<div class="field"><label>${lbl}</label><input data-nc="${key}" value="${esc(val||'')}" placeholder="${ph||''}"></div>`;
+  switch(n.type){
+    case 'trigger':return `<div class="field"><label>트리거 타입</label><select data-nc="triggerType">${Object.keys(TRIGGERS).map(t=>`<option${c.triggerType===t?' selected':''}>${t}</option>`).join('')}</select></div>`+fld('대상 오브젝트','target',c.target,'object_id')+triggerPreview(c.triggerType||'onClick', c.thr=(c.thr||{}), '');
+    case 'condition':return fld('변수 1','v1',c.v1)+`<div class="field"><label>비교</label><select data-nc="op">${OPS.map(o=>`<option${c.op===o?' selected':''}>${o}</option>`).join('')}</select></div>`+fld('값 1','val1',c.val1)+`<div class="field"><label>논리</label><select data-nc="logic"><option value="">없음</option><option value="AND"${c.logic==='AND'?' selected':''}>AND</option><option value="OR"${c.logic==='OR'?' selected':''}>OR</option></select></div>`+(c.logic?fld('변수 2','v2',c.v2)+fld('값 2','val2',c.val2):'');
+    case 'state':return fld('애니메이션','animName',c.animName,'idle_loop')+`<div class="toggle-row"><div class="tr-label">반복(loop)</div><div class="switch${c.loop?' on':''}" data-nctoggle="loop"></div></div>`+fld('트랙 번호','trackIndex',c.trackIndex,'0');
+    case 'action':return `<div class="field"><label>액션</label><select data-nc="actionType">${['SetVariable','IncrementVariable','PlaySound','PlayParticle','ShowUI','HideUI','GoToScene'].map(a=>`<option${c.actionType===a?' selected':''}>${a}</option>`).join('')}</select></div>`+fld('대상/변수','var1',c.var1)+fld('값','val1',c.val1);
+    case 'delay':return fld('대기 시간(ms)','ms',c.ms,'1000');
+    case 'parallel':return `<div class="field"><label>브랜치 수</label><select data-nc="branches">${[2,3,4].map(x=>`<option${(c.branches||2)===x?' selected':''}>${x}</option>`).join('')}</select></div><div style="font-size:10.5px;color:var(--ink-3);line-height:1.6">조건은 각 브랜치 실행 시점에 평가됩니다. GoToScene은 단독/마지막 브랜치에만 두세요(5.3 규칙).</div>`;
+  }
+  return '';
+}
+function bindNodeProps(n){
+  $('#props-body').querySelectorAll('[data-nc]').forEach(el=>{
+    el.oninput=el.onchange=e=>{let v=e.target.value;if(el.dataset.nc==='branches')v=+v;n.config[el.dataset.nc]=v;renderNodes();renderEdges();if(el.tagName==='SELECT')renderNodeProps();};
+  });
+  $('#props-body').querySelectorAll('[data-nctoggle]').forEach(el=>{
+    el.onclick=()=>{n.config[el.dataset.nctoggle]=!n.config[el.dataset.nctoggle];renderNodes();renderNodeProps();};
+  });
+  // 트리거 노드 미리보기 슬라이더
+  $('#props-body').querySelectorAll('[data-thr-slider]').forEach(el=>{
+    el.oninput=e=>{
+      if(!n.config.thr)n.config.thr={};
+      const k=el.dataset.thrSlider, v=parseFloat(e.target.value);
+      n.config.thr[k]=v;
+      const lbl=$('#props-body').querySelector(`[data-thr-val="${k}"]`); if(lbl)lbl.textContent=v;
+    };
+  });
+}
+
+/* 노드 캔버스 인터랙션 */
+const nodeCanvas=$('#node-canvas');
+nodeCanvas.addEventListener('mousedown',e=>{
+  const port=e.target.closest('.port');
+  if(port&&port.dataset.port!=='in'){connecting={node:port.dataset.node,port:port.dataset.port};e.preventDefault();return;}
+  const drag=e.target.closest('[data-drag]');
+  if(drag){const n=nodes.find(x=>x.id===drag.dataset.drag);dragNode=n;const r=nodeCanvas.getBoundingClientRect();dragOff={x:(e.clientX-r.left-pan.x)/zoom-n.x,y:(e.clientY-r.top-pan.y)/zoom-n.y};nodeSel=n.id;edgeSel=null;renderNodes();renderNodeProps();return;}
+  const sel=e.target.closest('[data-selnode]');
+  if(sel){nodeSel=sel.dataset.selnode;edgeSel=null;renderNodes();renderNodeProps();return;}
+  const ep=e.target.closest('[data-edge]');
+  if(ep){edgeSel=+ep.dataset.edge;nodeSel=null;renderEdges();renderNodeProps();return;}
+  if(e.target===nodeCanvas||e.target.id==='node-inner'||e.target.id==='edges'){isPan=true;panStart={x:e.clientX-pan.x,y:e.clientY-pan.y};nodeSel=null;edgeSel=null;renderNodes();renderEdges();renderNodeProps();}
+});
+let isPan=false,panStart={x:0,y:0};
+window.addEventListener('mousemove',e=>{
+  if(dragNode){const r=nodeCanvas.getBoundingClientRect();dragNode.x=(e.clientX-r.left-pan.x)/zoom-dragOff.x;dragNode.y=(e.clientY-r.top-pan.y)/zoom-dragOff.y;renderNodes();renderEdges();}
+  else if(connecting){const r=nodeCanvas.getBoundingClientRect();connPos={x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom};renderEdges();}
+  else if(isPan){pan.x=e.clientX-panStart.x;pan.y=e.clientY-panStart.y;applyPan();}
+});
+window.addEventListener('mouseup',e=>{
+  if(connecting){const port=e.target.closest('.port');if(port&&port.dataset.port==='in'&&port.dataset.node!==connecting.node){
+    edges=edges.filter(ed=>!(ed.from===connecting.node&&ed.fromPort===connecting.port&&ed.to===port.dataset.node));
+    edges.push({from:connecting.node,fromPort:connecting.port,to:port.dataset.node});renderEdges();}
+    connecting=null;renderEdges();}
+  dragNode=null;isPan=false;
+});
+nodeCanvas.addEventListener('click',e=>{
+  const del=e.target.closest('[data-delnode]');
+  if(del){nodes=nodes.filter(n=>n.id!==del.dataset.delnode);edges=edges.filter(ed=>ed.from!==del.dataset.delnode&&ed.to!==del.dataset.delnode);nodeSel=null;renderNodes();renderEdges();renderNodeProps();}
+});
+nodeCanvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=nodeCanvas.getBoundingClientRect();
+  // 마우스 포인터를 기준으로 줌 (포인터 아래 지점이 고정되도록 pan 보정)
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const oldZoom=zoom;
+  const factor=e.deltaY>0?0.9:1.1;
+  zoom=Math.max(0.3,Math.min(2.5,zoom*factor));
+  const realFactor=zoom/oldZoom;
+  // pan 보정: (포인터 - pan) 지점이 줌 후에도 같은 화면 위치를 유지
+  pan.x = mx - (mx-pan.x)*realFactor;
+  pan.y = my - (my-pan.y)*realFactor;
+  applyPan();
+  renderEdges();
+},{passive:false});
+
+// 노드 팔레트 드롭
+nodeCanvas.addEventListener('dragover',e=>e.preventDefault());
+nodeCanvas.addEventListener('drop',e=>{
+  if(!dragKind||dragKind.type!=='node')return;
+  e.preventDefault();const r=nodeCanvas.getBoundingClientRect();
+  const x=(e.clientX-r.left-pan.x)/zoom,y=(e.clientY-r.top-pan.y)/zoom;
+  const d=NODE_DEF[dragKind.node];
+  nodes.push({id:'n'+(++nid),type:dragKind.node,config:defaultNodeConfig(dragKind.node),x,y});
+  dragKind=null;renderNodes();
+});
+function defaultNodeConfig(t){
+  return {trigger:{triggerType:'onClick',target:''},condition:{v1:'quiz_score',op:'>=',val1:'80',logic:''},state:{animName:'idle',loop:false,transTime:0.2},action:{actionType:'SetVariable',var1:'',val1:''},delay:{ms:1000},parallel:{branches:2}}[t];
+}
+
+/* ============================================================
+   모드 전환
+   ============================================================ */
+function setMode(m){
+  mode=m; document.body.classList.toggle('node-mode',m==='node');
+  $$('#mode-switch button').forEach(btn=>btn.classList.toggle('on',btn.dataset.mode===m));
+  renderPalette();
+  if(m==='card'){$('#node-context').style.display='none';renderCards();}
+  else{if(!expandedFrom)$('#node-context').style.display='none';renderNodes();renderEdges();}
+  renderProps(); updateStatus();
+}
+$('#mode-switch').addEventListener('click',e=>{const btn=e.target.closest('button');if(btn)setMode(btn.dataset.mode);});
+
+/* ============================================================
+   변수 패널 (블랙보드) — 모달로
+   ============================================================ */
+$('#btn-bb').addEventListener('click',()=>{ openVarPanel(); });
+$('#var-close').onclick=()=>$('#var-modal').classList.remove('show');
+$('#var-modal').addEventListener('click',e=>{ if(e.target.id==='var-modal')$('#var-modal').classList.remove('show'); });
+
+function openVarPanel(){
+  renderVarPanel();
+  $('#var-modal').classList.add('show');
+}
+function renderVarPanel(){
+  const rows=(layer)=>allVars(layer).map(v=>`
+    <tr>
+      <td style="font-family:var(--mono);font-size:11px;padding:5px 6px">${v.name}</td>
+      <td style="font-size:11px;color:var(--ink-2)">${v.type}</td>
+      <td>${v.must?'<b style="color:var(--res)">필수</b>':(v.custom?'<span style="color:var(--cond)">커스텀</span>':'선택')}</td>
+      <td style="text-align:right">${v.custom?`<button class="vp-del" data-vdel="${layer}:${v.name}" style="font-size:10px;color:var(--ink-3);border:1px solid var(--line);border-radius:5px;padding:1px 7px">삭제</button>`:''}</td>
+    </tr>`).join('');
+  $('#var-body').innerHTML=`
+    <!-- 개념 설명 -->
+    <div style="background:var(--paper-2);border-radius:10px;padding:13px 15px;margin-bottom:16px;font-size:12px;line-height:1.65;color:var(--ink-2)">
+      <b style="color:var(--ink)">변수는 4개의 서랍(L0~L3)에 나뉘어 삽니다.</b> 순서대로 흐르는 단계가 아니라, 생명주기가 다른 별개의 저장소예요.
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin:10px 0 4px">
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:4px 0;width:50px"><b>L0</b></td><td>트리거가 만든 순간값 (탭 위치, 드래그 진행 등) — <b style="color:var(--maroon,#a4543a)">즉시 사라짐</b>. 작가가 직접 못 만듦</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:4px 0"><b>L1</b></td><td>캐릭터 애니메이션 실행 상태 — <b>엔진이 자동 관리</b>. 작가가 못 건드림</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:4px 0"><b style="color:var(--res)">L2</b></td><td>씬(테이크) 안에서 쓰는 변수 — <b style="color:var(--res)">작가가 만들고 기록</b>. 씬을 벗어나면 사라짐</td></tr>
+        <tr><td style="padding:4px 0"><b style="color:var(--res)">L3</b></td><td>에피소드 전체·다음에도 남는 변수 — <b style="color:var(--res)">작가가 기록 + 서버 저장</b></td></tr>
+      </table>
+      <div style="background:var(--res-bg);border-left:3px solid var(--res);border-radius:0 8px 8px 0;padding:9px 12px;margin-top:10px">
+        <b style="color:var(--ink)">한 줄 정리 — 작가는 계층을 몰라도 됩니다.</b><br>
+        트리거가 만든 값(드래그 진행도, 탭한 답 등)은 <b>자동으로 기억</b>되어 조건 비교·결과 카드에서 바로 쓸 수 있어요. 작가가 정할 건 단 하나 — 결과 카드에서 <b>"이 장면에서만 기억할지, 이야기 끝까지 기억할지"</b>입니다(= L2 vs L3). L0→L2/L3 끌어올리기는 시스템이 알아서 처리하므로 작가가 신경 쓸 필요가 없습니다.
+      </div>
+    </div>
+
+    <!-- 커스텀 변수 추가 -->
+    <div style="border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:16px">
+      <b style="font-size:12.5px;color:var(--ink)">＋ 내 변수 추가</b>
+      <p style="font-size:11px;color:var(--ink-3);margin:5px 0 10px">필수 채택 변수 외에 콘텐츠에 필요한 변수를 직접 만들 수 있어요. (예: <code style="font-family:var(--mono)">star_count</code>, <code style="font-family:var(--mono)">last_answer</code>)</p>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <div style="flex:1;min-width:130px"><label style="font-size:10px;color:var(--ink-3);display:block;margin-bottom:3px">변수 이름</label>
+          <input id="vp-name" placeholder="예: star_count" style="width:100%"></div>
+        <div style="flex:0 0 90px"><label style="font-size:10px;color:var(--ink-3);display:block;margin-bottom:3px">계층</label>
+          <select id="vp-layer" style="width:100%"><option value="L2">L2 씬</option><option value="L3">L3 글로벌</option></select></div>
+        <div style="flex:0 0 100px"><label style="font-size:10px;color:var(--ink-3);display:block;margin-bottom:3px">타입</label>
+          <select id="vp-type" style="width:100%"><option>Integer</option><option>Float</option><option>String</option><option>Boolean</option><option>Array</option></select></div>
+        <button id="vp-add" class="add-branch" style="margin:0;flex:0 0 auto;padding:7px 14px">추가</button>
+      </div>
+      <div id="vp-msg" style="font-size:11px;margin-top:7px;min-height:14px"></div>
+    </div>
+
+    <!-- 변수 목록 -->
+    <b style="font-size:12.5px;color:var(--ink)">현재 변수 목록</b>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px">
+      <thead><tr style="border-bottom:1px solid var(--line2);color:var(--ink-3);font-size:10.5px">
+        <th style="text-align:left;padding:4px 6px">변수</th><th style="text-align:left">타입</th><th style="text-align:left">채택</th><th></th></tr></thead>
+      <tbody>
+        <tr><td colspan="4" style="padding:9px 0 3px;color:var(--res);font-weight:700;font-size:11px">L2 — 씬 변수</td></tr>${rows('L2')}
+        <tr><td colspan="4" style="padding:11px 0 3px;color:var(--res);font-weight:700;font-size:11px">L3 — 글로벌 변수 (서버 동기화)</td></tr>${rows('L3')}
+      </tbody>
+    </table>
+    <p style="font-size:10.5px;color:var(--ink-3);margin-top:10px">※ 필수 채택 변수를 누락하면 분기 추적·진도·잠금이 깨집니다. 커스텀 변수는 자동완성(조건·setVariable 입력 시)에도 바로 나타납니다.</p>`;
+
+  // 추가 버튼
+  $('#vp-add').onclick=()=>{
+    const name=$('#vp-name').value, layer=$('#vp-layer').value, type=$('#vp-type').value;
+    const r=addCustomVar(layer,name,type); const msg=$('#vp-msg');
+    if(r===true){ msg.style.color='var(--res)'; msg.textContent=`✓ ${name} (${layer}) 추가됨`; renderVarPanel(); }
+    else if(r==='dup'){ msg.style.color='var(--maroon,#c0392b)'; msg.textContent='이미 같은 이름의 변수가 있어요.'; }
+    else { msg.style.color='var(--maroon,#c0392b)'; msg.textContent='변수 이름을 입력하세요.'; }
+  };
+  // 삭제 버튼
+  $('#var-body').querySelectorAll('[data-vdel]').forEach(el=>{
+    el.onclick=()=>{ const [layer,name]=el.dataset.vdel.split(':'); removeCustomVar(layer,name); renderVarPanel(); };
+  });
+}
+
+/* ============================================================
+   테마
+   ============================================================ */
+$('#btn-theme').addEventListener('click',()=>{
+  document.body.classList.toggle('dark');
+  if(mode==='card')drawPredictLinks();else renderEdges();
+});
+
+/* ============================================================
+   JSON 내보내기
+   ============================================================ */
+$('#btn-export').addEventListener('click',()=>{
+  let allNodes=[],allEdges=[];
+  if(mode==='node'){allNodes=nodes;allEdges=edges;}
+  else{branches.forEach(b=>{const c=compileBranch(b);allNodes.push(...c.nodes.map(n=>({...n,branch:b.name})));allEdges.push(...c.edges);});}
+  const out={sceneId:$('#scene-id').value,mode,branches:branches.map(b=>({name:b.name,trigger:b.trigger,triggerTarget:b.triggerTarget,thresholds:b.thr||{},hasCondition:!!b.condition,hasResult:!!b.result,hasMove:!!b.move,kind:b.kind})),nodes:allNodes,edges:allEdges};
+  $('.modal-hd .mh-title').textContent='노드 그래프 JSON';
+  $('#json-out').textContent=JSON.stringify(out,null,2);
+  $('#json-modal').classList.add('show');
+});
+$('#json-close').onclick=()=>$('#json-modal').classList.remove('show');
+$('#json-modal').addEventListener('click',e=>{if(e.target.id==='json-modal')$('#json-modal').classList.remove('show');});
+$('#json-copy').onclick=()=>{navigator.clipboard.writeText($('#json-out').textContent);toast('JSON을 복사했어요');};
+$('#json-dl').onclick=()=>{const blob=new Blob([$('#json-out').textContent],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=($('#scene-id').value||'playbook')+'.json';a.click();toast('파일로 저장했어요');};
+
+/* ============================================================
+   예시 불러오기 — 신데렐라 퀴즈 분기
+   ============================================================ */
+$('#btn-sample').addEventListener('click',loadSample);
+function loadSample(){
+  branches=[]; bid=0;
+  // 분기 1: 정답
+  const b1=newBranch('정답을 골랐을 때'); b1.trigger='onClick'; b1.triggerTarget='choice_correct';
+  b1.condition={parts:[{v:'quiz_correct',op:'==',val:'true'}]};
+  b1.result={items:[{id:1,key:'unitAnim',val:'cinderella_happy'},{id:2,key:'particle',val:'confetti'},{id:3,key:'record',val:'quiz_score'},{id:4,key:'sfx',val:'sfx_correct'}],shared:false};
+  b1.move={kind:'goto',target:'take_02_ball'};
+  // 분기 2: 오답
+  const b2=newBranch('오답을 골랐을 때'); b2.trigger='onClick'; b2.triggerTarget='choice_wrong';
+  b2.condition={parts:[{v:'quiz_correct',op:'==',val:'false'},{v:'replay_count',op:'<',val:'3',logic:'AND'}]};
+  b2.result={items:[{id:5,key:'unitAnim',val:'cinderella_sad'},{id:6,key:'ui',val:'hint_bubble'}],shared:false};
+  b2.move={kind:'retry'};
+  // 분기 3: 예측
+  const b3=newBranch('콩 심기 전 예측'); b3.trigger='onClick'; b3.triggerTarget='predict_btn';
+  b3.kind='predict'; b3.predictVar='predict_bean'; b3.predictOpts='시든다\n거대한 나무가 된다\n아무 일 없다';
+  // 분기 4: 되짚기
+  const b4=newBranch('콩나무 결말 되짚기'); b4.trigger='onScrollEnter'; b4.triggerTarget='scene_beanstalk';
+  b4.kind='verify'; b4.predictLink=b3.id;
+  branches=[b1,b2,b3,b4];
+  selected=null; setMode('card');
+  toast('신데렐라 예시를 불러왔어요');
+}
+
+/* ============================================================
+   트리거 직접 해보기 — 인터랙티브 데모 (16종)
+   작가가 손으로 조작 → 판정값 실시간 표시 → 임계치 통과 여부
+   ============================================================ */
+let demoState=null;
+
+// "직접 해보기" 버튼 (속성 패널서 동적 생성 → 위임)
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-demo]');
+  if(btn){ openDemo(btn.dataset.demo); }
+});
+$('#demo-close').onclick=()=>closeDemo();
+$('#demo-modal').addEventListener('click',e=>{ if(e.target.id==='demo-modal')closeDemo(); });
+
+function closeDemo(){
+  if(demoState&&demoState.cleanup)demoState.cleanup();
+  demoState=null;
+  $('#demo-modal').classList.remove('show');
+}
+
+function curThr(trigKey){
+  // 현재 편집 중인 분기/노드의 임계치, 없으면 기본값
+  const t=TRIGGERS[trigKey]; if(!t.thr)return null;
+  let v=t.thr.def;
+  if(selected&&selected.kind==='card'){ const b=getBranch(selected.branchId); if(b&&b.thr&&b.thr[trigKey]!=null)v=b.thr[trigKey]; }
+  if(mode==='node'&&nodeSel){ const n=nodes.find(x=>x.id===nodeSel); if(n&&n.config.thr&&n.config.thr[trigKey]!=null)v=n.config.thr[trigKey]; }
+  return v;
+}
+
+function openDemo(trigKey){
+  const t=TRIGGERS[trigKey]; if(!t)return;
+  $('#demo-title').textContent=`${t.ic} ${t.ko} — 직접 해보기`;
+  $('#demo-sub').textContent=t.sample;
+  $('#demo-modal').classList.add('show');
+  const stage=$('#demo-stage'), readout=$('#demo-readout');
+  stage.innerHTML=''; readout.innerHTML='';
+  demoState={trigKey,cleanup:null,vals:{},thr:curThr(trigKey)};
+  buildDemo(trigKey, stage, readout);
+}
+
+// 판정값 readout 행 생성
+function readoutRows(trigKey, container){
+  const t=TRIGGERS[trigKey];
+  let html='';
+  t.outs.forEach(o=>{
+    const isNum=/Float|Integer/.test(o.type);
+    html+=`<div class="dro-row">
+      <span class="dro-name">${o.n}</span>
+      ${isNum?`<span class="dro-bar"><span class="dro-fill" data-fill="${o.n}"></span></span>`:'<span style="flex:1"></span>'}
+      <span class="dro-val" data-val="${o.n}">—</span></div>`;
+  });
+  if(t.thr){
+    const cur=demoState.thr;
+    html+=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px">
+        <span style="font-size:11.5px;font-weight:600;color:var(--ink-2)">${t.thr.label}</span>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--res);font-weight:700"><span data-demo-thrval>${cur}</span>${t.thr.unit}</span>
+        <span style="font-size:10.5px;color:var(--ink-3);margin-left:4px">— 이 값으로 직접 해보세요</span>
+        <span class="dro-status wait" data-status style="margin-left:auto">대기 중</span>
+      </div>
+      <input type="range" data-demo-thr min="${t.thr.min}" max="${t.thr.max}" step="${t.thr.step}" value="${cur}"
+        style="width:100%;accent-color:var(--res)">
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--ink-3);margin-top:2px">
+        <span>${t.thr.min}${t.thr.unit}</span><span>${t.thr.max}${t.thr.unit}</span></div>
+    </div>`;
+  }
+  html+=`<button class="dro-reset" data-reset>↺ 초기화</button>`;
+  container.innerHTML=html;
+  container.querySelector('[data-reset]').onclick=()=>openDemo(trigKey);
+  // 데모 내 임계치 슬라이더 — 바꾸면 즉시 반영 + 원본 데이터 저장
+  const ts=container.querySelector('[data-demo-thr]');
+  if(ts){
+    ts.oninput=e=>{
+      const v=parseFloat(e.target.value);
+      demoState.thr=v;
+      const lbl=container.querySelector('[data-demo-thrval]'); if(lbl)lbl.textContent=v;
+      saveThr(trigKey,v);
+      // 새 임계치로 무대만 다시 빌드 (readout·슬라이더 보존)
+      if(demoState.cleanup)demoState.cleanup();
+      demoState.cleanup=null; demoState.vals={};
+      const stage=$('#demo-stage'); stage.innerHTML='';
+      // 판정값·상태 초기화
+      container.querySelectorAll('[data-val]').forEach(el=>el.textContent='—');
+      container.querySelectorAll('[data-fill]').forEach(el=>el.style.width='0%');
+      setStatus(false);
+      buildDemo(trigKey, stage, $('#demo-readout'), true);
+    };
+  }
+}
+// 임계치를 현재 편집 대상(분기/노드)에 저장 + 패널 슬라이더/라벨 동기화
+function saveThr(trigKey,v){
+  if(selected&&selected.kind==='card'){ const b=getBranch(selected.branchId); if(b){ if(!b.thr)b.thr={}; b.thr[trigKey]=v; } }
+  if(mode==='node'&&nodeSel){ const n=nodes.find(x=>x.id===nodeSel); if(n){ if(!n.config.thr)n.config.thr={}; n.config.thr[trigKey]=v; } }
+  // 속성 패널의 미리보기 슬라이더도 동기화
+  const ps=$(`#props-body [data-thr-slider="${trigKey}"]`); if(ps)ps.value=v;
+  const pl=$(`#props-body [data-thr-val="${trigKey}"]`); if(pl)pl.textContent=v;
+}
+function setVal(name,txt,fillPct){
+  const v=$(`#demo-readout [data-val="${name}"]`); if(v)v.textContent=txt;
+  if(fillPct!=null){const f=$(`#demo-readout [data-fill="${name}"]`); if(f)f.style.width=Math.max(0,Math.min(100,fillPct))+'%';}
+}
+function setStatus(pass){
+  const s=$('#demo-readout [data-status]'); if(!s)return;
+  s.className='dro-status '+(pass?'pass':'wait');
+  s.textContent=pass?'✓ 통과 (complete)':'대기 중';
+}
+
+/* 획 방향 평가 — 꺾인 획도 구간(segment)별로 방향 비교
+   원리: 정답 획을 점들의 시퀀스로 정의하고, 각 구간의 "방향 벡터"를 구한다.
+   사용자가 그은 획도 같은 개수의 구간으로 리샘플링한 뒤,
+   대응하는 구간끼리 방향 각도 차이를 비교해 평균 정확도를 낸다.
+   → 'ㄴ/L'처럼 꺾인 획은 "내려가는 구간 + 오른쪽 구간" 두 방향을 각각 채점하므로
+     단순 직선 비교로는 못 잡는 꺾임 순서·방향까지 평가된다. */
+function strokeSegments(pts){
+  // 점 시퀀스 → 구간 방향 각도(라디안) 배열
+  const segs=[];
+  for(let i=1;i<pts.length;i++){
+    const dx=pts[i][0]-pts[i-1][0], dy=pts[i][1]-pts[i-1][1];
+    if(Math.hypot(dx,dy)<2) continue;
+    segs.push(Math.atan2(dy,dx));
+  }
+  return segs;
+}
+function resamplePath(path, n){
+  // 사용자 획(촘촘한 점들)을 n개 구간(=n+1점)으로 균등 리샘플
+  let total=0; const segLen=[];
+  for(let i=1;i<path.length;i++){ const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]); segLen.push(d); total+=d; }
+  if(total===0) return [path[0],path[path.length-1]];
+  const step=total/n, out=[path[0]]; let acc=0, target=step, idx=1, cum=0;
+  for(let i=1;i<path.length;i++){
+    cum+=segLen[i-1];
+    while(cum>=target && out.length<n){
+      const over=cum-target, ratio=segLen[i-1]?1-over/segLen[i-1]:1;
+      out.push([ path[i-1][0]+(path[i][0]-path[i-1][0])*ratio, path[i-1][1]+(path[i][1]-path[i-1][1])*ratio ]);
+      target+=step;
+    }
+  }
+  out.push(path[path.length-1]);
+  return out;
+}
+function angDiff(a,b){ let d=Math.abs(a-b); if(d>Math.PI)d=2*Math.PI-d; return d; } // 0~π
+function evalStroke(userPath, target){
+  // 정답 획의 구간 방향
+  const tSegs=strokeSegments(target.pts);
+  const nSeg=tSegs.length; // 직선=1, ㄴ자=2
+  // 사용자 획을 같은 구간 수로 리샘플 후 방향 추출
+  const rs=resamplePath(userPath, nSeg);
+  const uSegs=strokeSegments(rs);
+  if(uSegs.length<nSeg){ return {score:0}; }
+  // 각 대응 구간의 방향 차이 → 정확도(1 - 각도차/π)
+  let sum=0;
+  for(let i=0;i<nSeg;i++){ const diff=angDiff(tSegs[i], uSegs[i]); sum += (1 - diff/Math.PI); }
+  return { score: sum/nSeg, segScores: tSegs.map((t,i)=>1-angDiff(t,uSegs[i])/Math.PI) };
+}
+
+/* 트리거별 데모 빌더 — 성격별 그룹 */
+function buildDemo(k, stage, readout, skipReadout){
+  if(!skipReadout) readoutRows(k, readout);
+  const thr=demoState.thr;
+  const hint=(txt)=>{const h=document.createElement('div');h.className='demo-hint';h.textContent=txt;stage.appendChild(h);return h;};
+
+  // ── 탭/클릭 (단순 발동) ──
+  if(k==='onClick'){
+    hint('아래 오브젝트를 탭/클릭하세요');
+    const o=document.createElement('div'); o.className='demo-obj'; o.textContent=TRIGGERS[k].ic;
+    stage.appendChild(o);
+    const fire=()=>{ o.style.background='var(--move-bg)'; o.style.borderColor='var(--move)';
+      readout.innerHTML='<div class="dro-row" style="color:var(--res);font-weight:700">▶ 트리거 발동! — 판정값 없이 발동 자체가 신호입니다.</div>';
+      setTimeout(()=>{o.style.background='';o.style.borderColor='';},400);
+      const btn=document.createElement('button'); btn.className='dro-reset'; btn.textContent='↺ 다시'; btn.onclick=()=>openDemo(k); readout.appendChild(btn);
+    };
+    o.addEventListener('pointerup',fire);
+    return;
+  }
+
+  // ── 씬 진입 / 이탈 (실제 스크롤) ──
+  if(k==='onScrollEnter'||k==='onScrollLeave'){
+    const isEnter=k==='onScrollEnter';
+    hint(isEnter?'아래로 스크롤해 장면을 화면에 들이세요 (휠·터치·드래그)':'스크롤해 장면을 화면 밖으로 내보내세요');
+    // 스크롤 컨테이너
+    const sc=document.createElement('div');
+    sc.style.cssText='position:absolute;inset:34px 16px 16px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)';
+    // 위/아래 여백 + 가운데 타깃 씬
+    const spacerTop=document.createElement('div'); spacerTop.style.height='240px';
+    spacerTop.style.cssText='height:240px;display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:12px'; spacerTop.textContent='↑ 위쪽 여백 (스크롤)';
+    const scene=document.createElement('div');
+    scene.style.cssText='height:150px;margin:0 20px;border-radius:12px;background:var(--res-bg);border:2px solid var(--res);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--res)';
+    scene.textContent='🎬 타깃 장면';
+    const spacerBot=document.createElement('div');
+    spacerBot.style.cssText='height:240px;display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:12px'; spacerBot.textContent='아래쪽 여백 (스크롤) ↓';
+    sc.appendChild(spacerTop); sc.appendChild(scene); sc.appendChild(spacerBot);
+    stage.appendChild(sc);
+    if(isEnter) sc.scrollTop=0; else sc.scrollTop=0; // Leave는 처음 보였다가 사라지게: 시작 위치 조정
+    let fired=false, wasVisible=false;
+    const check=()=>{
+      const scr=sc.getBoundingClientRect(), sr=scene.getBoundingClientRect();
+      const visible = sr.top < scr.bottom-20 && sr.bottom > scr.top+20;
+      if(isEnter){
+        if(visible && !fired){ fired=true; flash(true,'씬 진입 (onScrollEnter) 발동!'); }
+        if(!visible && fired){ fired=false; resetStatus(); }
+      } else { // Leave: 일단 보였다가(wasVisible) 사라질 때
+        if(visible) wasVisible=true;
+        if(!visible && wasVisible && !fired){ fired=true; flash(true,'씬 이탈 (onScrollLeave) 발동!'); }
+        if(visible && fired){ fired=false; resetStatus(); }
+      }
+    };
+    sc.addEventListener('scroll',check);
+    function flash(on,msg){ scene.style.background=on?'var(--move-bg)':'var(--res-bg)'; scene.style.borderColor=on?'var(--move)':'var(--res)';
+      readout.innerHTML=`<div class="dro-row" style="color:var(--res);font-weight:700">▶ ${msg} — 판정값 없이 발동 자체가 신호입니다.</div>`;
+      const btn=document.createElement('button'); btn.className='dro-reset'; btn.textContent='↺ 다시'; btn.onclick=()=>openDemo(k); readout.appendChild(btn);
+    }
+    function resetStatus(){ scene.style.background='var(--res-bg)'; scene.style.borderColor='var(--res)';
+      readout.innerHTML='<div class="dro-row" style="color:var(--ink-3)">스크롤하면 타깃 장면의 '+(isEnter?'진입':'이탈')+'을 감지합니다.</div>'; }
+    resetStatus();
+    if(!isEnter){ // Leave 데모는 타깃이 보이는 상태에서 시작하도록 살짝 스크롤
+      requestAnimationFrame(()=>{ sc.scrollTop=spacerTop.offsetHeight-40; check(); });
+    }
+    return;
+  }
+
+  // ── 애니메이션 종료 (재생 → 끝나면 자동 발동) ──
+  if(k==='onAnimationEnd'){
+    hint('재생을 누르면 애니가 돌고, 끝나는 순간 자동 발동');
+    const o=document.createElement('div'); o.className='demo-obj'; o.textContent='▶'; stage.appendChild(o);
+    const bar=document.createElement('div');
+    bar.style.cssText='position:absolute;bottom:40px;left:40px;right:40px;height:8px;background:var(--paper-2);border-radius:99px;overflow:hidden';
+    const fill=document.createElement('div'); fill.style.cssText='height:100%;width:0%;background:var(--res)'; bar.appendChild(fill); stage.appendChild(bar);
+    let raf, playing=false;
+    o.addEventListener('pointerup',()=>{
+      if(playing)return; playing=true; o.textContent='🎭'; o.style.transition='transform .1s';
+      const dur=1500, start=performance.now();
+      const tick=now=>{ const p=Math.min(1,(now-start)/dur);
+        fill.style.width=p*100+'%'; o.style.transform=`rotate(${p*360}deg) scale(${1+Math.sin(p*Math.PI)*0.3})`;
+        if(p<1){ raf=requestAnimationFrame(tick); }
+        else { // 애니 종료 순간 발동
+          o.style.transform=''; o.textContent='✓'; o.style.background='var(--move-bg)'; o.style.borderColor='var(--move)';
+          readout.innerHTML='<div class="dro-row" style="color:var(--res);font-weight:700">▶ 애니 종료 (onAnimationEnd) 발동! — 애니가 끝나는 순간 자동으로 트리거됩니다.</div>';
+          const btn=document.createElement('button'); btn.className='dro-reset'; btn.textContent='↺ 다시'; btn.onclick=()=>openDemo(k); readout.appendChild(btn);
+          playing=false;
+        }
+      };
+      raf=requestAnimationFrame(tick);
+    });
+    demoState.cleanup=()=>cancelAnimationFrame(raf);
+    return;
+  }
+
+  // ── 타이머 ──
+  if(k==='onTimerEnd'){
+    hint('시작을 누르면 타이머가 흐릅니다');
+    // 원형 진행 링 + 중앙 시작/카운트다운
+    const R=54, C=2*Math.PI*R;
+    const box=document.createElement('div'); box.style.cssText='position:relative;width:140px;height:140px';
+    box.innerHTML=`<svg width="140" height="140" style="transform:rotate(-90deg)">
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--paper-2)" stroke-width="9"/>
+      <circle id="tm-ring" cx="70" cy="70" r="${R}" fill="none" stroke="var(--res)" stroke-width="9"
+        stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+    </svg>`;
+    const o=document.createElement('div'); o.className='demo-obj circle';
+    o.style.cssText='position:absolute;inset:25px;width:90px;height:90px;font-size:18px;flex-direction:column;gap:2px';
+    o.innerHTML='<span style="font-size:26px">▶</span><span style="font-size:11px;color:var(--ink-2)">시작</span>';
+    box.appendChild(o); stage.appendChild(box);
+    const ring=box.querySelector('#tm-ring');
+    let raf,start;
+    o.addEventListener('pointerup',()=>{ if(raf)return; start=performance.now();
+      const tick=now=>{ const el=now-start, p=Math.min(1,el/thr);
+        setVal('elapsedTime',Math.round(el)+'ms',p*100);
+        ring.setAttribute('stroke-dashoffset', C*(1-p));
+        const remain=Math.max(0,(thr-el)/1000);
+        o.innerHTML=`<span style="font-size:24px;font-weight:700;color:var(--res)">${remain.toFixed(1)}</span><span style="font-size:10px;color:var(--ink-3)">초 남음</span>`;
+        if(el>=thr){ setStatus(true); o.innerHTML='<span style="font-size:30px">✓</span>'; o.style.background='var(--move-bg)'; o.style.borderColor='var(--move)'; ring.setAttribute('stroke','var(--move)'); return; }
+        raf=requestAnimationFrame(tick); };
+      raf=requestAnimationFrame(tick); });
+    demoState.cleanup=()=>cancelAnimationFrame(raf);
+    return;
+  }
+
+  // ── 변수 변화 ──
+  if(k==='onVariableChange'){
+    hint('버튼을 눌러 변수값을 바꿔보세요');
+    const o=document.createElement('div'); o.className='demo-obj'; o.textContent='＋1'; stage.appendChild(o);
+    let val=0;
+    o.onclick=()=>{ val++; setVal('newValue',String(val)); };
+    return;
+  }
+
+  // ── 길게 누르기 ──
+  if(k==='onLongPress'){
+    hint('오브젝트를 꾹 누르고 있으세요');
+    const o=document.createElement('div'); o.className='demo-obj circle'; o.textContent='👆'; stage.appendChild(o);
+    let raf,start,holding=false;
+    const down=()=>{ holding=true; start=performance.now();
+      const tick=now=>{ if(!holding)return; const el=now-start, p=Math.min(1,el/thr);
+        setVal('holdProgress',p.toFixed(2),p*100);
+        if(p>=1){ setVal('complete','true'); setStatus(true); o.textContent='✓'; holding=false; return; }
+        raf=requestAnimationFrame(tick); };
+      raf=requestAnimationFrame(tick); };
+    const up=()=>{ if(holding && (!demoState.vals.done)){ holding=false; setVal('cancelled','true'); o.textContent='✕';
+      setTimeout(()=>{o.textContent='👆';setVal('cancelled','—');setVal('holdProgress','0.00',0);},700); } };
+    o.addEventListener('pointerdown',down); window.addEventListener('pointerup',up);
+    demoState.cleanup=()=>{cancelAnimationFrame(raf);window.removeEventListener('pointerup',up);};
+    return;
+  }
+
+  // ── 드래그 방향 / 진행 / 스와이프 ──
+  if(['onDragEnd','onDragProgress','onSwipe'].includes(k)){
+    hint(k==='onDragProgress'?'좌우로 끌어 진행도를 조절':'오브젝트를 한 방향으로 끌어 던지세요');
+    const o=document.createElement('div'); o.className='demo-obj'; o.textContent='✋'; stage.appendChild(o);
+    let dragging=false,sx=0,sy=0,st=0,ox=0;
+    const rectW=()=>stage.clientWidth;
+    o.addEventListener('pointerdown',e=>{ dragging=true; sx=e.clientX; sy=e.clientY; st=performance.now(); o.setPointerCapture(e.pointerId); });
+    o.addEventListener('pointermove',e=>{ if(!dragging)return;
+      const dx=e.clientX-sx, dy=e.clientY-sy;
+      if(k==='onDragProgress'){ const p=Math.min(1,Math.max(0,(dx+120)/240)); o.style.transform=`translateX(${(p-0.5)*200}px)`; setVal('value',p.toFixed(2),p*100); setStatus(p>=thr); }
+      else { o.style.transform=`translate(${dx}px,${dy}px)`; }
+    });
+    o.addEventListener('pointerup',e=>{ if(!dragging)return; dragging=false;
+      const dx=e.clientX-sx, dy=e.clientY-sy, dt=Math.max(1,performance.now()-st);
+      const dist=Math.hypot(dx,dy), vel=dist/dt;
+      const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+      if(k==='onDragEnd'){ setVal('direction',dir); setVal('velocity',vel.toFixed(2),vel/10*100); setVal('distance',Math.round(dist)+'px'); setStatus(dist>=thr); }
+      else if(k==='onSwipe'){ setVal('direction',dir); setVal('velocity',vel.toFixed(2),vel/3*100); setStatus(vel>=thr); }
+      if(k!=='onDragProgress'){ o.style.transition='transform .3s'; o.style.transform=''; setTimeout(()=>o.style.transition='',300); }
+    });
+    return;
+  }
+
+  // ── 회전 ──
+  if(k==='onRotateDrag'){
+    hint('오브젝트를 빙글 돌리세요 (드래그)');
+    const o=document.createElement('div'); o.className='demo-obj circle'; o.textContent='🔑'; stage.appendChild(o);
+    let dragging=false,cx,cy,lastA=null,total=0;
+    o.addEventListener('pointerdown',e=>{ dragging=true; const r=o.getBoundingClientRect(); cx=r.left+r.width/2; cy=r.top+r.height/2; lastA=Math.atan2(e.clientY-cy,e.clientX-cx); o.setPointerCapture(e.pointerId); });
+    o.addEventListener('pointermove',e=>{ if(!dragging)return;
+      const a=Math.atan2(e.clientY-cy,e.clientX-cx); let d=(a-lastA)*180/Math.PI;
+      if(d>180)d-=360; if(d<-180)d+=360; total+=d; lastA=a;
+      o.style.transform=`rotate(${total}deg)`;
+      const shown=Math.round(total); setVal('angle',shown+'°', Math.abs(total)/thr*100);
+      const done=Math.abs(total)>=thr; setVal('complete',done?'true':'false'); setStatus(done); });
+    o.addEventListener('pointerup',()=>dragging=false);
+    return;
+  }
+
+  // ── 핀치(확대/축소) — 휠로 시뮬레이션 ──
+  if(k==='onPinch'){
+    hint('마우스 휠로 확대/축소 (핀치 시뮬레이션)');
+    const o=document.createElement('div'); o.className='demo-obj'; o.textContent='🔬'; stage.appendChild(o);
+    let scale=1;
+    const wheel=e=>{ e.preventDefault(); scale=Math.max(0.1,Math.min(5,scale*(e.deltaY<0?1.08:0.93)));
+      o.style.transform=`scale(${scale})`;
+      setVal('scale',scale.toFixed(2)+'×',(scale-0.1)/4.9*100);
+      setVal('direction',e.deltaY<0?'out':'in');
+      const done=scale>=thr; setVal('complete',done?'true':'false'); setStatus(done); };
+    stage.addEventListener('wheel',wheel,{passive:false});
+    demoState.cleanup=()=>stage.removeEventListener('wheel',wheel);
+    return;
+  }
+
+  // ── 슬롯 배치 (드롭) ──
+  if(k==='onDropToTarget'){
+    hint('별을 점선 슬롯에 끌어다 놓으세요 (스냅 반경 안에 들어오면 통과)');
+    const W=stage.clientWidth||528, H=stage.clientHeight||300;
+    // 타깃(슬롯) 중심 좌표
+    const tcx=W-110, tcy=H/2;
+    // 스냅 반경 시각화 링 (임계치)
+    const ring=document.createElement('div');
+    ring.style.cssText=`position:absolute;border:2px dashed var(--cond);border-radius:50%;
+      pointer-events:none;background:rgba(198,136,63,.06);
+      width:${thr*2}px;height:${thr*2}px;left:${tcx-thr}px;top:${tcy-thr}px`;
+    stage.appendChild(ring);
+    const rlabel=document.createElement('div');
+    rlabel.style.cssText=`position:absolute;font-size:10px;color:var(--cond);font-family:var(--mono);
+      pointer-events:none;left:${tcx-thr}px;top:${tcy-thr-15}px`;
+    rlabel.textContent=`스냅 반경 ${thr}px`;
+    stage.appendChild(rlabel);
+    // 타깃 슬롯
+    const tgt=document.createElement('div'); tgt.className='demo-target';
+    tgt.style.cssText=`width:80px;height:80px;left:${tcx-40}px;top:${tcy-40}px`;
+    tgt.textContent='⭐'; stage.appendChild(tgt);
+    // 드래그할 별
+    const o=document.createElement('div'); o.className='demo-obj';
+    o.style.cssText=`width:80px;height:80px;font-size:30px;position:absolute;left:50px;top:${tcy-40}px`;
+    o.textContent='⭐'; stage.appendChild(o);
+    let dragging=false,sx,sy,ox=50,oy=tcy-40;
+    o.addEventListener('pointerdown',e=>{dragging=true;sx=e.clientX;sy=e.clientY;o.setPointerCapture(e.pointerId);});
+    o.addEventListener('pointermove',e=>{ if(!dragging)return;
+      o.style.left=(ox+e.clientX-sx)+'px'; o.style.top=(oy+e.clientY-sy)+'px';
+      // 실시간 거리 표시 + 링 색 변화
+      const ocx=parseFloat(o.style.left)+40, ocy=parseFloat(o.style.top)+40;
+      const d=Math.hypot(ocx-tcx,ocy-tcy);
+      const near=d<=thr;
+      ring.style.borderColor=near?'var(--res)':'var(--cond)';
+      ring.style.background=near?'rgba(122,155,110,.1)':'rgba(198,136,63,.06)';
+    });
+    o.addEventListener('pointerup',()=>{ if(!dragging)return; dragging=false;
+      const ocx=parseFloat(o.style.left)+40, ocy=parseFloat(o.style.top)+40;
+      const d=Math.hypot(ocx-tcx,ocy-tcy);
+      const match=d<=thr;
+      setVal('match',match?'true':'false'); setStatus(match);
+      if(match){ // 슬롯에 스냅
+        o.style.transition='left .2s, top .2s';
+        o.style.left=(tcx-40)+'px'; o.style.top=(tcy-40)+'px';
+        tgt.style.opacity='1'; ring.style.borderColor='var(--res)';
+        setTimeout(()=>o.style.transition='',200);
+        ox=tcx-40; oy=tcy-40;
+      } else { ox=parseFloat(o.style.left); oy=parseFloat(o.style.top); }
+    });
+    return;
+  }
+
+  // ── 궤도 ──
+  if(k==='onOrbitDrag'){
+    hint('달을 지구 둘레로 끌어 돌리세요');
+    const earth=document.createElement('div'); earth.className='demo-obj circle'; earth.textContent='🌍'; stage.appendChild(earth);
+    const moon=document.createElement('div'); moon.className='demo-obj circle'; moon.style.width='44px'; moon.style.height='44px'; moon.style.fontSize='22px'; moon.style.position='absolute'; moon.textContent='🌙'; stage.appendChild(moon);
+    const cx=()=>stage.clientWidth/2, cy=()=>150, R=110;
+    let ang=0; const place=()=>{ moon.style.left=(cx()+R*Math.cos(ang)-22)+'px'; moon.style.top=(cy()+R*Math.sin(ang)-22)+'px'; }; place();
+    let dragging=false;
+    moon.addEventListener('pointerdown',e=>{dragging=true;moon.setPointerCapture(e.pointerId);});
+    window.addEventListener('pointermove',e=>{ if(!dragging)return; const r=stage.getBoundingClientRect();
+      ang=Math.atan2(e.clientY-r.top-cy(), e.clientX-r.left-cx()); place();
+      let deg=Math.round((ang*180/Math.PI+360)%360); setVal('orbitAngle',deg+'°',deg/360*100);
+      const phase=deg<45||deg>315?'full':deg<135?'waning':deg<225?'new':'waxing'; setVal('phase',phase); });
+    const up=()=>dragging=false; window.addEventListener('pointerup',up);
+    demoState.cleanup=()=>window.removeEventListener('pointerup',up);
+    return;
+  }
+
+  // ── 닦기/칠하기 ──
+  if(k==='onWipeDrag'){
+    hint('칠해진 표면을 문질러 닦아내세요 (드래그)');
+    const CW=300, CH=200;
+    const wrap=document.createElement('div');
+    wrap.style.cssText=`position:relative;width:${CW}px;height:${CH}px;border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)`;
+    // 아래층: 닦이면 드러나는 그림
+    const base=document.createElement('div');
+    base.style.cssText=`position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+      font-size:60px;background:linear-gradient(135deg,var(--res-bg),var(--move-bg))`;
+    base.textContent='🌟';
+    wrap.appendChild(base);
+    // 위층: 칠해진 표면(캔버스) — 문지르면 지워짐
+    const cv=document.createElement('canvas'); cv.width=CW; cv.height=CH;
+    cv.style.cssText=`position:absolute;inset:0;touch-action:none;cursor:grab`;
+    wrap.appendChild(cv); stage.appendChild(wrap);
+    const ctx=cv.getContext('2d');
+    // 칠 채우기 (흙/먼지 느낌의 칠)
+    function paintSurface(){
+      ctx.globalCompositeOperation='source-over';
+      const g=ctx.createLinearGradient(0,0,CW,CH);
+      g.addColorStop(0,'#b89968'); g.addColorStop(1,'#8a7350');
+      ctx.fillStyle=g; ctx.fillRect(0,0,CW,CH);
+      // 얼룩 텍스처
+      ctx.fillStyle='rgba(90,70,45,.25)';
+      for(let i=0;i<40;i++){ ctx.beginPath(); ctx.arc(Math.random()*CW,Math.random()*CH,Math.random()*14+4,0,7); ctx.fill(); }
+      ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='15px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('여기를 문질러 닦으세요', CW/2, CH/2);
+    }
+    paintSurface();
+    const totalPx=CW*CH;
+    let dragging=false, lastX, lastY;
+    function eraseAt(x,y){
+      ctx.globalCompositeOperation='destination-out';
+      ctx.lineWidth=34; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath();
+      if(lastX!=null){ ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x,y,17,0,7); ctx.fill();
+      lastX=x; lastY=y;
+    }
+    function measure(){
+      // 지워진 픽셀 비율 (alpha=0)
+      const data=ctx.getImageData(0,0,CW,CH).data;
+      let cleared=0;
+      for(let i=3;i<data.length;i+=4){ if(data[i]===0)cleared++; }
+      return cleared/totalPx;
+    }
+    function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(CW/r.width),(e.clientY-r.top)*(CH/r.height)]; }
+    cv.addEventListener('pointerdown',e=>{dragging=true;lastX=lastY=null;const[x,y]=pos(e);eraseAt(x,y);update();cv.setPointerCapture(e.pointerId);});
+    cv.addEventListener('pointermove',e=>{if(!dragging)return;const[x,y]=pos(e);eraseAt(x,y);update();});
+    cv.addEventListener('pointerup',()=>{dragging=false;lastX=lastY=null;});
+    function update(){
+      const p=measure();
+      setVal('progress',p.toFixed(2),p*100); setVal('accuracy','0.95');
+      const done=p>=thr; setVal('complete',done?'true':'false'); setStatus(done);
+    }
+    return;
+  }
+
+  // ── 획순 ──
+  if(k==='onStrokeSequence'){
+    hint("희미한 '山'을 따라 한 획씩 순서대로 그어보세요");
+    const CW=320,CH=240;
+    const cv=document.createElement('canvas'); cv.width=CW; cv.height=CH;
+    cv.style.cssText='background:var(--paper);border-radius:10px;border:1px solid var(--line);touch-action:none';
+    stage.appendChild(cv);
+    const ctx=cv.getContext('2d');
+
+    // '山'의 표준 획순 (3획) — 각 획은 점들의 시퀀스(방향 평가용)
+    // 좌표는 320x240 캔버스 기준
+    const STROKES=[
+      { name:'1획 가운데 세로', pts:[[160,60],[160,180]] },                 // 위→아래
+      { name:'2획 ㄴ자 (왼세로→가로)', pts:[[95,70],[95,185],[225,185]] },   // 아래로 꺾여 오른쪽 (L/ㄴ)
+      { name:'3획 오른쪽 세로', pts:[[225,70],[225,185]] },                  // 위→아래
+    ];
+
+    function drawGuide(){
+      ctx.clearRect(0,0,CW,CH);
+      // 희미한 '山' 글자 (가이드)
+      ctx.save();
+      ctx.globalAlpha=0.13; ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#2b2724';
+      ctx.font='bold 170px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('山', CW/2, CH/2+8);
+      ctx.restore();
+      // 다음에 그어야 할 획 힌트 (점선 + 번호)
+      if(curStroke<STROKES.length){
+        const s=STROKES[curStroke];
+        ctx.save(); ctx.globalAlpha=0.5; ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--cond')||'#c6883f';
+        ctx.lineWidth=2; ctx.setLineDash([5,5]); ctx.beginPath();
+        s.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+        // 시작점 번호
+        ctx.setLineDash([]); ctx.globalAlpha=1; ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--cond')||'#c6883f';
+        ctx.beginPath(); ctx.arc(s.pts[0][0],s.pts[0][1],11,0,7); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(String(curStroke+1), s.pts[0][0], s.pts[0][1]);
+        ctx.restore();
+      }
+      // 이미 완성한 획들 (확정 표시)
+      ctx.save(); ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--res')||'#7a9b6e';
+      ctx.lineWidth=6; ctx.lineCap='round'; ctx.lineJoin='round';
+      drawn.forEach(path=>{ ctx.beginPath(); path.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); });
+      ctx.restore();
+    }
+
+    let curStroke=0, drawn=[], cur=[], drawing=false;
+    function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(CW/r.width),(e.clientY-r.top)*(CH/r.height)]; }
+
+    cv.addEventListener('pointerdown',e=>{ if(curStroke>=STROKES.length)return; drawing=true; cur=[pos(e)]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove',e=>{ if(!drawing)return; cur.push(pos(e));
+      // 실시간 미리보기
+      drawGuide();
+      ctx.save(); ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--res')||'#7a9b6e';
+      ctx.lineWidth=6; ctx.lineCap='round'; ctx.globalAlpha=.7; ctx.beginPath();
+      cur.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.restore();
+    });
+    cv.addEventListener('pointerup',()=>{ if(!drawing)return; drawing=false;
+      if(cur.length<2){ return; }
+      const acc=evalStroke(cur, STROKES[curStroke]);
+      const tol=demoState.thr; // 획 방향 허용 오차(도)
+      const passDeg = 1 - tol/90; // 허용오차가 클수록 통과 기준 관대
+      const ok = acc.score >= Math.max(0.45, passDeg);
+      setVal('currentStroke', `${curStroke+1} / 3`);
+      setVal('strokeAccuracy', acc.score.toFixed(2));
+      if(ok){
+        drawn.push(cur.slice()); curStroke++;
+        const done = curStroke>=STROKES.length;
+        setVal('complete', done?'true (3획 완성)':'false');
+        setStatus(done);
+        if(done) hintEl.textContent='✓ 山 완성! 모든 획이 인식되었습니다';
+        else hintEl.textContent=`${curStroke+1}획: ${STROKES[curStroke].name} 차례`;
+      } else {
+        setVal('complete','false');
+        hintEl.textContent=`✗ ${curStroke+1}획 방향이 어긋났어요 (정확도 ${acc.score.toFixed(2)}) — 다시`;
+      }
+      drawGuide();
+    });
+
+    const hintEl=stage.querySelector('.demo-hint');
+    drawGuide();
+    return;
+  }
+
+  // ── 선 잇기 ──
+  if(k==='onConnect'){
+    hint('왼쪽 +극과 오른쪽 전구를 이으세요 (드래그)');
+    const a=document.createElement('div'); a.className='demo-obj circle'; a.style.position='absolute'; a.style.left='50px'; a.style.top='105px'; a.textContent='🔋'; stage.appendChild(a);
+    const bulb=document.createElement('div'); bulb.className='demo-obj circle'; bulb.style.position='absolute'; bulb.style.right='50px'; bulb.style.top='105px'; bulb.textContent='💡'; stage.appendChild(bulb);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.style.position='absolute'; svg.style.inset='0'; svg.style.width='100%'; svg.style.height='100%'; svg.style.pointerEvents='none'; stage.appendChild(svg);
+    let dragging=false; const line=document.createElementNS('http://www.w3.org/2000/svg','line'); line.setAttribute('stroke','var(--res)'); line.setAttribute('stroke-width','3'); svg.appendChild(line);
+    a.addEventListener('pointerdown',e=>{ dragging=true; const r=stage.getBoundingClientRect(),ar=a.getBoundingClientRect();
+      line.setAttribute('x1',ar.left-r.left+ar.width/2); line.setAttribute('y1',ar.top-r.top+ar.height/2); a.setPointerCapture(e.pointerId); });
+    a.addEventListener('pointermove',e=>{ if(!dragging)return; const r=stage.getBoundingClientRect(); line.setAttribute('x2',e.clientX-r.left); line.setAttribute('y2',e.clientY-r.top); });
+    a.addEventListener('pointerup',e=>{ if(!dragging)return; dragging=false;
+      const br=bulb.getBoundingClientRect(); const hit=e.clientX>=br.left&&e.clientX<=br.right&&e.clientY>=br.top&&e.clientY<=br.bottom;
+      if(hit){ const r=stage.getBoundingClientRect(); line.setAttribute('x2',br.left-r.left+br.width/2); line.setAttribute('y2',br.top-r.top+br.height/2); bulb.textContent='💡✨'; setVal('correct','true'); setStatus(true); }
+      else { line.setAttribute('x2',line.getAttribute('x1')); line.setAttribute('y2',line.getAttribute('y1')); setVal('correct','false'); } });
+    return;
+  }
+
+  // 폴백
+  hint('이 트리거의 데모는 준비 중입니다');
+}
+
+/* ============================================================
+   초기화
+   ============================================================ */
+function init(){
+  renderPalette();
+  renderCards();
+  renderProps();
+  // 빈 시작: 분기 하나 추가
+  if(branches.length===0){addBranch();}
+  window.addEventListener('resize',()=>{if(mode==='card')drawPredictLinks();});
+}
+init();
+</script>
+</body>
+</html>
