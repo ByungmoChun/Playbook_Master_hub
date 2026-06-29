@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>플레이북 에디터 배포 핸드오프 · 개발팀 안내</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1019; --bg2:#151826; --bg3:#1c2030;
+  --line:#2d3556; --line2:#3a4470;
+  --txt:#e8ebf5; --txt2:#9aa3c4; --txt3:#6b7494;
+  --accent:#5DCAA5; --amber:#EF9F27; --blue:#5b8def; --red:#e0699b; --purple:#9d7cd8;
+  --sans:'Noto Sans KR',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);line-height:1.75;
+  -webkit-font-smoothing:antialiased;font-size:15px}
+.wrap{max-width:940px;margin:0 auto;padding:0 28px}
+
+header{border-bottom:1px solid var(--line);padding:56px 0 32px;margin-bottom:40px;
+  background:linear-gradient(180deg,rgba(93,202,165,.05),transparent)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+h1{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.25;margin-bottom:10px}
+.sub{font-size:15.5px;color:var(--txt2);margin-bottom:22px;max-width:640px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;color:var(--txt3)}
+.meta b{color:var(--txt2);font-weight:600}
+
+section{margin-bottom:46px}
+h2{font-size:21px;font-weight:800;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}
+h2 .num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:700;background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:2px 9px}
+h3{font-size:16.5px;font-weight:700;margin:24px 0 10px;color:var(--txt)}
+p{margin-bottom:13px;color:var(--txt2)}
+p strong,li strong{color:var(--txt);font-weight:700}
+ul,ol{margin:0 0 14px 1.3rem}
+li{margin-bottom:8px;color:var(--txt2)}
+code{font-family:var(--mono);font-size:.87em;background:var(--bg3);padding:1px 6px;border-radius:5px;color:var(--accent)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* 인사말 박스 */
+.intro{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin-bottom:42px;font-size:15px;line-height:1.8}
+.intro p{color:var(--txt);margin-bottom:11px}
+.intro p:last-child{margin-bottom:0}
+
+/* 파일 카드 */
+.files{display:grid;grid-template-columns:1fr;gap:16px;margin:18px 0}
+.fcard{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:20px 22px;position:relative;overflow:hidden}
+.fcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.fcard.spec::before{background:var(--accent)}
+.fcard.editor::before{background:var(--blue)}
+.fcard.report::before{background:var(--amber)}
+.fcard .fhead{display:flex;align-items:center;gap:11px;margin-bottom:5px}
+.fcard .fname{font-family:var(--mono);font-size:13.5px;font-weight:700;color:var(--txt)}
+.fcard .fver{font-size:10.5px;font-family:var(--mono);color:var(--txt3);border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin-left:auto}
+.fcard .ftitle{font-size:15px;font-weight:700;color:var(--txt);margin-bottom:8px}
+.fcard .fdesc{font-size:13.5px;color:var(--txt2);line-height:1.7}
+.fcard .fopen{font-size:12px;color:var(--txt3);margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.fcard .fopen b{color:var(--txt2)}
+
+/* 역할 배지 */
+.who{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:6px;margin-right:5px}
+.who-a{background:rgba(157,124,216,.16);color:var(--purple)}
+.who-b{background:rgba(91,141,239,.16);color:var(--blue)}
+.who-all{background:rgba(93,202,165,.16);color:var(--accent)}
+
+/* 단계 박스 */
+.steps{counter-reset:s;list-style:none;margin-left:0}
+.steps li{counter-increment:s;position:relative;padding-left:38px;margin-bottom:13px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;
+  background:var(--bg3);border:1px solid var(--line2);border-radius:50%;color:var(--accent);
+  font-family:var(--mono);font-size:12px;font-weight:700;display:grid;place-items:center}
+
+/* 표 */
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+.tbl th{text-align:left;padding:10px 12px;background:var(--bg2);color:var(--txt2);font-weight:700;font-size:12px;border-bottom:1px solid var(--line2)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--txt2);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl b{color:var(--txt)}
+
+/* 노트 */
+.note{border-left:3px solid var(--blue);background:var(--bg2);border-radius:0 10px 10px 0;padding:13px 18px;margin:16px 0;font-size:13.5px;color:var(--txt2)}
+.note.warn{border-color:var(--amber)}
+.note.good{border-color:var(--accent)}
+.note b{color:var(--txt)}
+
+/* 체크리스트 */
+.chk{list-style:none;margin-left:0}
+.chk li{padding-left:28px;position:relative}
+.chk li::before{content:'☐';position:absolute;left:0;color:var(--accent);font-size:15px}
+
+footer{border-top:1px solid var(--line);padding:28px 0 60px;margin-top:50px;font-size:12px;color:var(--txt3);text-align:center}
+@media(max-width:560px){h1{font-size:24px}.wrap{padding:0 18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">개발팀 핸드오프 · Deployment Handoff</div>
+    <h1>플레이북 에디터 기획 산출물 전달</h1>
+    <div class="sub">메이커 V2 플레이북 에디터 — 통합 기획서·노드 에디터 프로토타입·기술 검토 보고서 일괄 전달 및 열람 안내</div>
+    <div class="meta">
+      <span><b>버전</b> 산출물 일괄 V0.5.2</span>
+      <span><b>전달일</b> 2026-06-29</span>
+      <span><b>수신</b> 개발 TF (엔진/데이터, 에디터 UI/UX)</span>
+      <span><b>발신</b> SuperStory / Playtoon Tech Division</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="intro">
+    <p>개발팀에 플레이북 에디터 기획 산출물 3종을 전달합니다. 이 문서는 <b>"무엇을 받았고, 어떻게 보면 되는지, 누가 무엇부터 보면 되는지"</b>를 먼저 정리한 안내서입니다.</p>
+    <p>핵심부터 말하면 — <b>기준 문서는 통합 기획서 하나(SSOT, 단일 진실 소스)</b>이고, 나머지 둘(노드 에디터, 정렬 보고서)은 그 기획서의 특정 부분을 <b>눈으로 확인·보강</b>하기 위한 부속물입니다. 헷갈리면 항상 기획서가 기준입니다.</p>
+  </div>
+
+  <section>
+    <h2><span class="num">1</span> 받은 파일 3종</h2>
+    <p>모두 단일 HTML 파일이라 <b>브라우저로 더블클릭</b>만 하면 열립니다. 설치·빌드·서버가 전혀 필요 없습니다. <b>세 파일을 같은 폴더에 두세요</b> — 기획서 사이드바의 링크가 상대 경로로 연결돼 있어, 흩어지면 링크가 깨집니다.</p>
+
+    <div class="files">
+      <div class="fcard spec">
+        <div class="fhead">
+          <span class="fname">playbook_master_spec.html</span>
+          <span class="fver">V0.5.2</span>
+        </div>
+        <div class="ftitle">📘 통합 기획서 (SSOT · 기준 문서)</div>
+        <div class="fdesc">
+          제품을 어떻게 만들 것인가의 <b>기준 문서</b>. 변수 4계층(L0~L3), 트리거 16종, 카드 3종(조건·결과·이동), 음성-텍스트 동기화, 획 평가 방법론까지 1~10부 + 부록 A·B·C 전체를 담았습니다. RC.0에 이미 구현된 부분도 빠짐없이 명세돼 있습니다.
+        </div>
+        <div class="fopen"><b>여는 법</b> · 왼쪽 고정 사이드 메뉴로 목차 이동. 하단 "관련 산출물"에서 아래 두 파일로 바로 점프.</div>
+      </div>
+
+      <div class="fcard editor">
+        <div class="fhead">
+          <span class="fname">book_node_editor.html</span>
+          <span class="fver">V0.5.2</span>
+        </div>
+        <div class="ftitle">⬡ 노드 에디터 프로토타입 (작동하는 데모)</div>
+        <div class="fdesc">
+          기획서가 글로 설명한 저작 흐름을 <b>실제로 만져보는 작동 프로토타입</b>입니다. 두 모드가 있습니다 — <b>카드 저작</b>(비개발자용: 조건→결과→이동 카드)과 <b>펼쳐보기</b>(개발자용: 6종 원시 노드 그래프). 트리거 16종은 "직접 해보기"로 손으로 체험할 수 있습니다.
+        </div>
+        <div class="fopen"><b>여는 법</b> · 우상단에서 "예시 불러오기"(신데렐라 4분기)로 시작 → 카드/펼쳐보기 토글로 두 관점 비교. <b>이것은 명세를 체감하기 위한 프로토타입이지 최종 제품 코드가 아닙니다.</b></div>
+      </div>
+
+      <div class="fcard report">
+        <div class="fhead">
+          <span class="fname">forced_alignment_report.html</span>
+          <span class="fver">검토 자료</span>
+        </div>
+        <div class="ftitle">📊 음성 강제 정렬 도구 비교 보고서</div>
+        <div class="fdesc">
+          기획서 6.3·7.7(음성-텍스트 동기화)의 <b>엔진 선택 근거</b>입니다. MFA vs WhisperX vs 신규 도구를 한국어·다국어 정확도 기준으로 비교하고, 글로벌 확장용 지원 언어 매트릭스까지 정리했습니다. 2026-06 웹 검색 종합.
+        </div>
+        <div class="fopen"><b>여는 법</b> · 상단 TL;DR만 봐도 결론 파악 가능. 음성 동기화 구현 담당자가 정독.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> 누가 무엇부터 보면 되나</h2>
+    <p>역할에 따라 진입 순서를 제안합니다. 단, <b>개발자분 모두 기획서 1·2부(개요·아키텍처)와 3부(변수 시스템)는 공통 필독</b>입니다 — 여기서 용어와 계층 개념이 잡히지 않으면 이후가 흔들립니다.</p>
+
+    <table class="tbl">
+      <thead><tr><th style="width:22%">담당</th><th style="width:39%">우선 정독</th><th>이유</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="who who-a">엔진/데이터</span></td>
+          <td>기획서 <b>3부(변수)</b> · <b>4부(트리거)</b> · <b>6부(인터랙션·음성동기화)</b> + 정렬 보고서 전체</td>
+          <td>엔진 계층(L0~L3 관리), 트리거 판정·임계치, seek 처리, 강제 정렬 파이프라인이 모두 데이터/엔진 영역</td>
+        </tr>
+        <tr>
+          <td><span class="who who-b">에디터 UI/UX</span></td>
+          <td>기획서 <b>5부(노드 에디터)</b> · <b>7부(비개발자 저작)</b> + 노드 에디터 프로토타입 직접 조작</td>
+          <td>카드↔노드 듀얼 모드, 트리거 미리보기, 작가에게 계층을 숨기는 UX가 모두 에디터 영역</td>
+        </tr>
+        <tr>
+          <td><span class="who who-all">공통</span></td>
+          <td>기획서 <b>1·2·3부</b> · 부록 B(검토 결정 총정리)</td>
+          <td>용어·아키텍처·변수 개념의 공통 토대. 부록 B에서 무엇이 확정/보류됐는지 한눈에 파악</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> 권장 열람 순서</h2>
+    <ol class="steps">
+      <li><b>이 문서를 끝까지</b> — 무엇을 받았고 어떻게 보는지 먼저 파악.</li>
+      <li><b>기획서 1·2·3부 정독</b> — 개요·아키텍처·변수 4계층. 특히 변수는 "흐르는 단계가 아니라 별개의 서랍 4개"라는 직관을 잡아야 함.</li>
+      <li><b>노드 에디터 프로토타입 조작</b> — "예시 불러오기" → 카드 저작 모드에서 분기 라벨 클릭해 트리거 설정 → "직접 해보기"로 트리거 체험 → 펼쳐보기로 같은 내용이 원시 노드로 어떻게 펼쳐지는지 확인. 기획서 글이 실물로 이해됨.</li>
+      <li><b>담당 영역 부 정독</b> — 위 표의 우선 정독 항목.</li>
+      <li><b>부록 B로 확정/보류 확인</b> — 어떤 설계 결정이 왜 그렇게 났는지, 무엇이 아직 열려 있는지.</li>
+    </ol>
+    <div class="note good"><b>팁 —</b> 기획서의 모든 결정 박스는 색으로 구분됩니다. <b>녹색 = 확정</b>, <b>회색 = 의도적 보류</b>. 본문에 ⚠ 플래그는 모두 닫혔습니다(남은 미확정 0).</div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> 꼭 알아야 할 핵심 개념 5가지</h2>
+    <p>문서를 읽기 전에 이 다섯 개만 머리에 넣어두면 길을 잃지 않습니다.</p>
+
+    <h3>① 변수는 "단계"가 아니라 "서랍 4개" (L0~L3)</h3>
+    <p>L0→L1→L2→L3가 순서대로 흐른다고 오해하기 쉽지만 <b>아닙니다.</b> 생명주기가 다른 별개의 저장소입니다. <b>L0</b>(트리거 순간값, 즉시 소멸) · <b>L1</b>(엔진이 관리하는 애니 상태) · <b>L2</b>(씬 변수) · <b>L3</b>(영속·서버). <b>작가가 다루는 건 L2/L3뿐</b>이고, L0→L2/L3 끌어올리기는 <b>시스템이 자동 처리</b>합니다(작가 화면에 노출 안 함).</p>
+
+    <h3>② 작가에게 계층을 숨긴다</h3>
+    <p>L0~L3, bindTo, 승격 같은 용어는 <b>전부 개발자의 머릿속 모델</b>입니다. 작가가 답할 질문은 단 하나 — "이 정보를 이 장면에서만 쓸까, 이야기 끝까지 쓸까?"(= L2 vs L3). 에디터 UI는 이 원칙을 따라야 합니다.</p>
+
+    <h3>③ 카드 저작 = 펼쳐보기의 컴파일 결과</h3>
+    <p>비개발자는 <b>카드 3종</b>(조건·결과·이동)으로 만들고, 그게 <b>원시 노드 그래프</b>로 컴파일됩니다. 프로토타입에서 카드를 만든 뒤 "펼쳐보기"로 전환하면 같은 내용이 Trigger·Condition·Parallel·Action 노드로 펼쳐지는 걸 볼 수 있습니다 — 둘은 같은 것의 두 표현입니다.</p>
+
+    <h3>④ 자동 생성 → 검수 (일관된 철학)</h3>
+    <p>획순·음성 동기화 둘 다 같은 패턴입니다. <b>시스템이 자동으로 1차 생성</b>하고(획순=작가 시연 추출, 음성=강제 정렬), <b>작가는 틀린 것만 검수</b>합니다. 작가가 0부터 일일이 만들지 않습니다.</p>
+
+    <h3>⑤ 채점은 "인식"이 아니라 "비교"</h3>
+    <p>획순 채점은 학습자가 그은 게 무슨 글자인지 맞히는 게 아닙니다. <b>작가가 시연해 만든 정답 시퀀스 ↔ 학습자 시퀀스의 닮음</b>을 잴 뿐입니다(DTW + 구간별 방향 비교 + 획 오류 3분류). 그래서 글자 인식 라이브러리가 불필요합니다. 상세는 기획서 4.3 "획 평가 방법론".</p>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> 프로토타입을 볼 때 주의할 점</h2>
+    <div class="note warn"><b>프로토타입은 명세의 체감용입니다.</b> 노드 에디터(book_node_editor)는 기획을 실물로 이해시키기 위한 작동 데모이지 <b>최종 제품 코드가 아닙니다.</b> 특히 다음은 단순화된 부분이니 그대로 구현하면 안 됩니다:</div>
+    <ul>
+      <li><b>획순 평가(evalStroke)</b> — 프로토타입은 구간 방향 평균으로 단순화했습니다. 실제 엔진은 DTW로 구간 대응을 유연하게 처리해야 합니다.</li>
+      <li><b>음성 동기화</b> — 프로토타입에 정렬 엔진은 없습니다. 실제로는 강제 정렬(WhisperX PoC → MFA 표준)을 서버 파이프라인으로 붙여야 합니다.</li>
+      <li><b>저장/내보내기</b> — "JSON 내보내기"는 데이터 구조 참고용입니다. 실제 스키마는 기획서 명세를 기준으로 확정하세요.</li>
+      <li><b>트리거 데모의 임계치</b> — 손으로 체감하는 용도입니다. 통과 판정 로직은 기획서의 판정값·범위 정의를 따르세요.</li>
+    </ul>
+    <p>반대로, <b>프로토타입에서 그대로 가져가도 되는 것</b>은 — 카드↔노드 컴파일 흐름, 트리거 미리보기 UX, 작가에게 계층을 숨기는 변수 패널 방식, 분기 라벨로 트리거 진입하는 인터랙션입니다. 이건 의도된 설계입니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> 현재 확정 상태 & 열린 항목</h2>
+    <p>기획서 본문의 미확정 ⚠ 플래그는 <b>전부 닫혔습니다.</b> 정리하면:</p>
+    <table class="tbl">
+      <thead><tr><th style="width:32%">항목</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td>변수 L2/L3 추가 채택</td><td><b>✓ 확정</b> — 필수 채택(L2 5종·L3 6종)</td></tr>
+        <tr><td>트리거 조건 복잡도</td><td><b>✓ 확정</b> — AND/OR 2개, 깊이 1단계</td></tr>
+        <tr><td>획순 생성</td><td><b>✓ 확정</b> — 작가 시연 표준, DB는 계약 시 옵션</td></tr>
+        <tr><td>음성 동기화 엔진</td><td><b>✓ 확정</b> — WhisperX PoC → MFA 품질 표준(2단계)</td></tr>
+        <tr><td>코드베이스 분리/통합</td><td><b>✓ 위임</b> — 개발팀 판단</td></tr>
+        <tr><td>교육 BM(수익화)</td><td><b>⏸ 의도적 보류</b> — 사업 방향 확정 후 (근거는 부록 C)</td></tr>
+      </tbody>
+    </table>
+    <p>코드베이스 통합/분리는 <b>개발팀 판단</b>으로 위임된 항목입니다 — 엔진 가져오기 방식은 플레이툰/플레이북 양쪽 공통이라는 전제만 지켜주세요.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> 받는 분 빠른 체크리스트</h2>
+    <ul class="chk">
+      <li>세 HTML 파일을 같은 폴더에 두었다 (링크 동작 확인)</li>
+      <li>이 핸드오프 문서를 끝까지 읽었다</li>
+      <li>기획서 1·2·3부를 정독했다 (공통 필독)</li>
+      <li>노드 에디터에서 "예시 불러오기" → 카드/펼쳐보기를 직접 조작해봤다</li>
+      <li>내 담당 영역 부(엔진=3·4·6 / UI=5·7)를 정독했다</li>
+      <li>부록 B에서 확정/보류 결정을 확인했다</li>
+      <li>음성 동기화 담당이라면 정렬 보고서를 읽었다</li>
+      <li>궁금한 점·이견을 정리해 회신할 준비가 됐다</li>
+    </ul>
+    <div class="note"><b>회신 요청 —</b> 읽고 나서 <b>구현상 막히는 지점, 명세가 모호한 부분, 기술적으로 다른 의견</b>이 있으면 정리해 알려주세요. 특히 위임된 "코드베이스 분리/통합"은 개발자분 의견이 필요합니다.</div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">플레이북 에디터 배포 핸드오프 · 산출물 V0.5.2 · 2026-06-29 · SuperStory / Playtoon Tech Division</div>
+</footer>
+</body>
+</html>
